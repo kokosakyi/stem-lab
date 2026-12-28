@@ -9,7 +9,7 @@ export function parts(k) {
   const span = (o, a, b) => { const p = v3(a), q = v3(b); o.position.copy(p); o.scale.z = Math.max(1e-4, p.distanceTo(q)); o.quaternion.setFromUnitVectors(Zup, q.sub(p).normalize()); };
   const X = {
     mat, lit, span, add,
-    colour(o, c) { const m = o.material; m.color.set(c); if (m.emissive && m.emissiveIntensity > 0.02) m.emissive.set(c); },
+    colour(o, c) { if (!o.userData.own) { o.material = o.material.clone(); o.userData.own = 1; } const m = o.material; m.color.set(c); if (m.emissive && m.emissiveIntensity > 0.02) m.emissive.set(c); },
     // any colour in place of a named material
     paint: (c, o) => mat(c, o),
     // moving-coil meter; set() swings the needle
