@@ -4,7 +4,7 @@ import { S, O, n, round, clamp, ramp, val, last, jitter } from './make.js';
 
 // Drop a reagent into a sample and look. d.S and d.R list the samples and the reagents: id → [name, colour, strength].
 // d.look(sample, reagent, b) says what is seen: { see, c: [colour, strength], ppt: colour, fizz: 0 to 1, gas: colour, glow }.
-// The last six tubes stay in the rack.
+// With d.foam, `foam` (0 to 1) in the look stands on the liquid. The last six tubes stay in the rack.
 export function tubes(d) {
   const look = (s, r, b) => d.look(s, r, b) || { see: 'no change' }, one = !d.R || Object.keys(d.R).length < 2, r0 = Object.keys(d.R)[0];
   const N = d.keep ?? 6, find = (o, name) => Object.keys(o).find(q => o[q][0] === name);
@@ -16,15 +16,17 @@ export function tubes(d) {
     scene(k, b) {
       const side = 0.225 + Math.max(0, N - 7) * 0.019, rk = k.rack(N, [-0.03, 0, 0]), fizz = k.bubbles(30, 0.0013), puff = k.haze([0, 0, 0], 0.0084, 0.045), dr = k.dropper(), glow = k.glow([0, 0, 0], 0.05), hot = k.glow([0, 0, 0], 0.05);
       const bs = k.reagent([-side - 0.03, 0.05, 0], '', '#dfe9e4'), br = k.reagent([side - 0.01, 0.05, 0], '', '#dfe9e4'), sl = k.label('', [-side - 0.03, 0.0175, 0.037], 0.05, 0.034), rl = k.label('', [side - 0.01, 0.0175, 0.037], 0.05, 0.034); d.set?.(k, b);
+      const foam = d.foam && rk.tubes.map(t => { const o = k.cyl(0.0085, 1, k.paint('#fbfbf8', { roughness: 1 }), [0, 0, 0], 'z', t.g); o.visible = false; return o; });
       const paint = (t, s, r, u) => {
         const [, c0, a0 = 0.35] = d.S[s], [, rc = '#dfe9e4', ra = 0.3] = d.R[r], q = look(s, r, b), done = ramp(u, 0.35, 0.8), into = ramp(u, 0.25, 0.4), c1 = q.c?.[0] ?? c0, a1 = q.c?.[1] ?? a0, solid0 = d.S[s][3];
         const cloud = q.ppt ? Math.sin(Math.PI * ramp(u, 0.3, 1.25)) : 0; t.set((solid0 ? 0.02 : 7) + 3 * into + (solid0 ? 7 * into : 0), k.mixc(k.mixc(c0, solid0 && into > 0 ? rc : c0, 1), q.ppt && cloud > 0.05 ? q.ppt : c1, q.ppt && cloud > 0.05 ? Math.max(cloud * 0.8, done * (q.c ? 0.5 : 0)) : done), Math.max(a0 + (a1 - a0) * done, cloud * 0.92));
-        t.solid.set(solid0 ? 0.8 * (1 - (q.eats ?? 0) * done) : q.ppt ? 1.7 * ramp(u, 0.45, 1) : 0, solid0 && !q.ppt ? (q.turns ? k.mixc(solid0, q.turns, done) : solid0) : q.ppt); return q;
+        t.solid.set(solid0 ? 0.8 * (1 - (q.eats ?? 0) * done) : q.ppt ? 1.7 * ramp(u, 0.45, 1) : 0, solid0 && !q.ppt ? (q.turns ? k.mixc(solid0, q.turns, done) : solid0) : q.ppt);
+        const i = rk.tubes.indexOf(t), h = 0.07 * (q.foam || 0) * done; if (foam) { foam[i].visible = h > 0.001; foam[i].scale.z = Math.max(h, 0.001); foam[i].position.z = t.level + h / 2; } return q;
       };
       let time = 0;
       return (u, dt, s) => {
         time += dt; const rows = b.rows.slice(-(u > 0 && u < 1 ? N - 1 : N)), live = u > 0 && u < 1 ? rows.length : -1;
-        rk.tubes.forEach((t, i) => { if (i < rows.length) { const r = rows[i]; if (!d.S[r.sk]) return; paint(t, r.sk, r.rk, 1); t.tag.set(r.tag ?? r.s); } else if (i === live) { paint(t, b.p.s, b.p.r, u); t.tag.set(d.S[b.p.s][0]); } else { t.set(0); t.solid.set(0); t.tag.set(''); } });
+        rk.tubes.forEach((t, i) => { if (i < rows.length) { const r = rows[i]; if (!d.S[r.sk]) return; paint(t, r.sk, r.rk, 1); t.tag.set(r.tag ?? r.s); } else if (i === live) { paint(t, b.p.s, b.p.r, u); t.tag.set(d.S[b.p.s][0]); } else { t.set(0); t.solid.set(0); t.tag.set(''); if (foam) foam[i].visible = false; } });
         const at = live >= 0 ? live : Math.max(0, rows.length - 1), x = rk.tubes[at].x, q = live >= 0 ? look(b.p.s, b.p.r, b) : rows.length ? look(rows.at(-1).sk, rows.at(-1).rk, b) : {}, on = live >= 0 ? ramp(u, 0.35, 0.5) : 0, lz = 0.012 + rk.tubes[at].level;
         fizz.update(dt, live >= 0 ? 60 * (q.fizz || 0) * on : 14 * (q.fizz || 0) * (rows.length ? 1 : 0), [x, 0, 0.016], lz, 0.005); puff.o.position.set(x, 0, lz + 0.026); puff.set(q.gas ? 0.4 * (live >= 0 ? on : 1) : 0, q.gas || '#fff'); glow.o.position.set(x, -0.02, lz + 0.03); glow.set(q.glow ? Math.sin(Math.PI * on) * 0.8 : 0, q.glow);
         const flame = d.R[b.p.r][3]; hot.o.position.set(x, -0.03, 0.02); hot.set(flame && live >= 0 ? 0.9 * Math.sin(Math.PI * clamp(u * 1.1)) * (0.9 + 0.1 * Math.sin(time * 19)) : 0, '#ff9a3c'); dr.g.visible = !flame && live >= 0 && u < 0.5; dr.g.position.set(x, 0, 0.15 + 0.06 * (1 - ramp(u, 0, 0.15)) + 0.08 * ramp(u, 0.38, 0.5)); dr.set(d.R[b.p.r][1] || '#dfe9e4', 1 - ramp(u, 0.15, 0.38)); dr.drop(u > 0.15 && u < 0.38 ? 0.09 * ((u * 26) % 1) : 0);
