@@ -178,7 +178,7 @@ export class Stage {
         const o = mark(put(geo, own(t), pos, parent)); o.castShadow = false;
         const back = vertical ? kit.box(w, 0.008, len + 0.01, 'oak', [pos[0], pos[1] + 0.0045, pos[2] + len / 2], parent) : null; return o;
       },
-      plate(text, pos, w, parent = rig) { const t = canvas(128, 64, (g, W, H) => { g.fillStyle = '#f0e2bd'; g.fillRect(0, 0, W, H); g.fillStyle = '#26180c'; let z = 46; do g.font = `700 ${z}px "Old Standard TT",Georgia,serif`; while (g.measureText(text).width > W - 10 && (z -= 2) > 14); g.textAlign = 'center'; g.fillText(text, W / 2, 32 + z / 3); }); const o = mark(put(new THREE.PlaneGeometry(w, w / 2).rotateX(Math.PI / 2), own(t), pos, parent)); o.castShadow = false; return o; },
+      plate(text, pos, w, parent = rig) { const wide = String(text).length > 11; const t = canvas(wide ? 320 : 128, 64, (g, W, H) => { g.fillStyle = '#f0e2bd'; g.fillRect(0, 0, W, H); g.fillStyle = '#26180c'; let z = 46; do g.font = `700 ${z}px "Old Standard TT",Georgia,serif`; while (g.measureText(text).width > W - 10 && (z -= 2) > 14); g.textAlign = 'center'; g.fillText(text, W / 2, 32 + z / 3); }); const o = mark(put(new THREE.PlaneGeometry(w, wide ? w / 5 : w / 2).rotateX(Math.PI / 2), own(t), pos, parent)); o.castShadow = false; return o; },
       // A wooden clock box with lit figures
       display(pos, w) {
         const g = kit.group(pos), h = w * 0.5; g.rotation.z = -pos[0] * 0.35;

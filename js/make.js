@@ -37,7 +37,7 @@ export function make(d) {
     pre: d.pre,
     tick(b) {
       if (d.tick) d.tick(b, b.sim.dt);
-      if (b.s.fin) return;
+      if (b.s.fin || instant) return;
       const t = b.sim.time;
       if ((d.T !== undefined && t >= val(d.T, b)) || d.end?.(b, t) || t > 300) { b.s.fin = true; b.s.tf = t; if (d.done) b.sound(d.done); record(b); if (!d.on) b.running = false; }
     },

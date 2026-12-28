@@ -77,6 +77,16 @@ export function parts(k) {
     many(geo, color, count, o = {}) { const inst = own(new THREE.InstancedMesh(geo, mat(color, o), count)); inst.frustumCulled = false; inst.castShadow = !o.transparent; k.root.add(inst); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), e = new THREE.Euler(); return { mesh: inst, put(i, p, rot, sc = 1) { q.setFromEuler(e.set(...(rot || [0, 0, 0]))); inst.setMatrixAt(i, m.compose(v3(p), q, s.set(sc, sc, sc))); }, done(nn = count) { inst.count = nn; inst.instanceMatrix.needsUpdate = true; } }; },
     // paper chart axes used on panels
     axes(c, W, H, x, y, bg = '#f6efdc') { c.fillStyle = bg; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(52,120,150,.28)'; c.lineWidth = 1; for (let i = 1; i < 20; i++) { c.beginPath(); c.moveTo(60 + i * (W - 80) / 20, 20); c.lineTo(60 + i * (W - 80) / 20, H - 46); c.stroke(); if (i < 12) { c.beginPath(); c.moveTo(60, H - 46 - i * (H - 66) / 12); c.lineTo(W - 20, H - 46 - i * (H - 66) / 12); c.stroke(); } } c.strokeStyle = c.fillStyle = '#1f3650'; c.lineWidth = 3; c.beginPath(); c.moveTo(60, 14); c.lineTo(60, H - 46); c.lineTo(W - 14, H - 46); c.stroke(); c.font = `italic 26px ${font}`; c.textAlign = 'right'; c.fillText(x, W - 16, H - 14); c.textAlign = 'left'; c.fillText(y, 70, 34); },
+    // a chart on a panel. x and y are [label, max, step, min]; each series is { p: [[x, y]…], c: colour, dots, dash }
+    trace(pos, w, h, x, y, o = {}) {
+      const pan = k.panel(pos, w, h, { px: 720, ...o }), x0 = x[3] || 0, y0 = y[3] || 0;
+      return { group: pan.group, draw(key, series, extra) { pan.draw(key, (c, W, H) => {
+        k.axes(c, W, H, x[0], y[0]); const X = v => 60 + (v - x0) / (x[1] - x0) * (W - 90), Y = v => H - 46 - (v - y0) / (y[1] - y0) * (H - 80), d = s => Math.max(0, -Math.floor(Math.log10(s) + 1e-9));
+        for (let v = x0 + x[2]; v < x[1] - x[2] * 0.4; v += x[2]) k.text(c, v.toFixed(d(x[2])), X(v), H - 20, 22);
+        for (let v = y0 + y[2]; v <= y[1] + 1e-9; v += y[2]) k.text(c, v.toFixed(d(y[2])), 52, Y(v) + 7, 22, '#2a1a0e', 'right');
+        for (const s of series) { c.strokeStyle = c.fillStyle = s.c || '#a6231c'; c.lineWidth = s.w || 4; c.setLineDash(s.dash ? [10, 8] : []); if (!s.dots) { c.beginPath(); s.p.forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); c.stroke(); } else s.p.forEach(([a, b]) => { c.beginPath(); c.arc(X(a), Y(b), 6, 0, 7); c.fill(); }); }
+        c.setLineDash([]); extra?.(c, X, Y, W, H); }); } };
+    },
     text(c, s, x, y, size = 26, color = '#2a1a0e', align = 'center', style = '') { c.fillStyle = color; c.textAlign = align; c.font = `${style} ${size}px ${font}`; c.fillText(s, x, y); },
   };
   return Object.assign(k, X);
