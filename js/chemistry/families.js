@@ -14,7 +14,7 @@ export function tubes(d) {
     cols: one ? [['s', d.sCol || 'sample'], ['see', 'what you see']] : [['s', d.sCol || 'sample'], ['r', d.rCol || 'added'], ['see', 'what you see']],
     read: b => ({ s: d.S[b.p.s][0], r: d.R[b.p.r][0], sk: b.p.s, rk: b.p.r, see: look(b.p.s, b.p.r, b).see, ...d.extra?.(b) }),
     scene(k, b) {
-      const rk = k.rack(N, [-0.03, 0, 0]), fizz = k.bubbles(30, 0.0013), puff = k.haze([0, 0, 0], 0.0084, 0.045), dr = k.dropper(), glow = k.glow([0, 0, 0], 0.05);
+      const rk = k.rack(N, [-0.03, 0, 0]), fizz = k.bubbles(30, 0.0013), puff = k.haze([0, 0, 0], 0.0084, 0.045), dr = k.dropper(), glow = k.glow([0, 0, 0], 0.05), hot = k.glow([0, 0, 0], 0.05);
       const bs = k.reagent([-0.24, 0.05, 0], '', '#dfe9e4'), br = k.reagent([0.22, 0.05, 0], '', '#dfe9e4'), sl = k.label('', [-0.24, 0.0175, 0.037], 0.05, 0.034), rl = k.label('', [0.22, 0.0175, 0.037], 0.05, 0.034); d.set?.(k, b);
       const paint = (t, s, r, u) => {
         const [, c0, a0 = 0.35] = d.S[s], [, rc = '#dfe9e4', ra = 0.3] = d.R[r], q = look(s, r, b), done = ramp(u, 0.35, 0.8), into = ramp(u, 0.25, 0.4), c1 = q.c?.[0] ?? c0, a1 = q.c?.[1] ?? a0, solid0 = d.S[s][3];
@@ -27,7 +27,7 @@ export function tubes(d) {
         rk.tubes.forEach((t, i) => { if (i < rows.length) { const r = rows[i]; if (!d.S[r.sk]) return; paint(t, r.sk, r.rk, 1); t.tag.set(r.tag ?? r.s); } else if (i === live) { paint(t, b.p.s, b.p.r, u); t.tag.set(d.S[b.p.s][0]); } else { t.set(0); t.solid.set(0); t.tag.set(''); } });
         const at = live >= 0 ? live : Math.max(0, rows.length - 1), x = rk.tubes[at].x, q = live >= 0 ? look(b.p.s, b.p.r, b) : rows.length ? look(rows.at(-1).sk, rows.at(-1).rk, b) : {}, on = live >= 0 ? ramp(u, 0.35, 0.5) : 0, lz = 0.012 + rk.tubes[at].level;
         fizz.update(dt, live >= 0 ? 60 * (q.fizz || 0) * on : 14 * (q.fizz || 0) * (rows.length ? 1 : 0), [x, 0, 0.016], lz, 0.005); puff.o.position.set(x, 0, lz + 0.026); puff.set(q.gas ? 0.4 * (live >= 0 ? on : 1) : 0, q.gas || '#fff'); glow.o.position.set(x, -0.02, lz + 0.03); glow.set(q.glow ? Math.sin(Math.PI * on) * 0.8 : 0, q.glow);
-        dr.g.visible = live >= 0 && u < 0.5; dr.g.position.set(x, 0, 0.15 + 0.06 * (1 - ramp(u, 0, 0.15)) + 0.08 * ramp(u, 0.38, 0.5)); dr.set(d.R[b.p.r][1] || '#dfe9e4', 1 - ramp(u, 0.15, 0.38)); dr.drop(u > 0.15 && u < 0.38 ? 0.09 * ((u * 26) % 1) : 0);
+        const flame = d.R[b.p.r][3]; hot.o.position.set(x, -0.03, 0.02); hot.set(flame && live >= 0 ? 0.9 * Math.sin(Math.PI * clamp(u * 1.1)) * (0.9 + 0.1 * Math.sin(time * 19)) : 0, '#ff9a3c'); dr.g.visible = !flame && live >= 0 && u < 0.5; dr.g.position.set(x, 0, 0.15 + 0.06 * (1 - ramp(u, 0, 0.15)) + 0.08 * ramp(u, 0.38, 0.5)); dr.set(d.R[b.p.r][1] || '#dfe9e4', 1 - ramp(u, 0.15, 0.38)); dr.drop(u > 0.15 && u < 0.38 ? 0.09 * ((u * 26) % 1) : 0);
         const S0 = d.S[b.p.s], R0 = d.R[b.p.r]; bs.v.set(110, S0[3] ? '#cfd4d6' : S0[1], S0[2] ?? 0.35); br.v.set(110, R0[1] || '#dfe9e4', R0[2] ?? 0.35); sl.set(S0[0].replace(' ', '\n')); rl.set(R0[0].replace(' ', '\n'));
       };
     },
@@ -47,7 +47,7 @@ export function titrate(d) {
     ctl: [O('tap', 'Burette tap', [[0, 'Shut'], [1, 'Drops'], [2, 'Slow'], [3, 'Open']]), ...(d.ctl || [])],
     acts: [
       { id: 'drop', label: 'One drop', quiet: true, when: b => !b.s.read, run(b) { if (b.p.tap) b.set('tap', 0); if (b.s.V < 49.9) { b.s.V += DROP; b.s.wisp = Math.min(1, b.s.wisp + 0.7); b.sound('drip'); } } },
-      { id: 'read', label: 'Read the burette', when: b => !b.s.read && b.s.V > 0.5, run(b) { if (b.p.tap) b.set('tap', 0); const s = b.s; if (!turned(b, s.V)) return b.tell(d.notYet || 'The colour has not changed for good yet, so this is not the end point. Keep adding.'); s.read = true; const off = s.V - d.Ve(b); b.record({ ...d.row?.(b), V: round(s.V + jitter(0.012), 2), ok: off > (d.over ?? 0.2) ? 'overshot' : 'good' }); } },
+      { id: 'read', label: 'Read the burette', when: b => !b.s.read && b.s.V > 0.5, run(b) { if (b.p.tap) b.set('tap', 0); const s = b.s; if (!turned(b, s.V)) return b.tell(d.notYet || 'The colour has not changed for good yet, so this is not the end point. Keep adding.'); s.read = true; const off = s.V - d.Ve(b); b.record({ i: b.rows.length + 1, ...d.row?.(b), V: round(s.V + jitter(0.012), 2), ok: off > (d.over ?? 0.2) ? 'overshot' : 'good' }); } },
       { id: 'fresh', label: 'Fresh flask', quiet: true, when: b => b.s.read || b.s.V > 1, run(b) { b.rebuild(); b.sound('pour'); } }],
     cols: [...(d.cols || []), ['V', 'titre / mL', 2], ['ok', 'end point']],
     // how the tests work the tap: run in to just past the end point, and read
