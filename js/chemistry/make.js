@@ -24,7 +24,7 @@ export const Z = (t, opts, a, why, o = {}) => ({ k: 'choose', t, opts, a, why, .
 // How far a run has gone, from 0 to 1. It stays at 1 when the run is over.
 export const prog = (b, T) => b.s.fin ? 1 : b.s.t ? clamp(b.s.t / T) : 0;
 
-const closer = v => ({ ...v, w: v.w * 0.86, h: v.h * 0.86 });
+const closer = v => ({ ...v, w: v.w * 0.76, h: v.h * 0.78 });
 
 export function make(d) {
   const T = b => val(d.T ?? 2.5, b), write = b => { for (const r of [d.read(b)].flat()) if (r) b.record(r); };
