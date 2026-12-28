@@ -19,7 +19,8 @@ import ch09 from './ch09.js';
 import ch10 from './ch10.js';
 import ch11 from './ch11.js';
 import ch12 from './ch12.js';
-const all = [separating, flame, mass, limiting, boyle, clock, titration, cells, ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch12].flat();
+import ch13 from './ch13.js';
+const all = [separating, flame, mass, limiting, boyle, clock, titration, cells, ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch12, ch13].flat();
 const by = Object.fromEntries(all.map(l => [l.id, l]));
 // Every experiment, in the order of the book.
 export default syllabus.flatMap(c => c[1]).map(id => by[id]).filter(Boolean);
