@@ -88,8 +88,8 @@ export function gas(d) {
     T, go: d.go || 'Tip the acid in', snd: 'fizz', time, view: { at: [0.02, 0, 0.13], w: 0.86, h: 0.38, az: -4, el: 13, ...d.view }, show: (b, u, r) => [d.V(b, time(b)).toFixed(0), `mL after ${time(b).toFixed(0)} s`], sp: d.over ? [0.36, 0.05, 0] : [0.32, -0.02, 0],
     live: b => { const N = 60, u = b.s.fin ? 1 : clamp(b.s.t / val(T, b)), pts = []; for (let i = 0; i <= Math.round(u * N); i++) pts.push([i / N * dur(b), d.V(b, i / N * dur(b))]); return { pts, x: 'time / s', y: 'gas / mL', note: d.note || 'Gas in the ' + (d.over ? 'cylinder' : 'syringe') + ' as time goes by.' }; },
     scene(k, b) {
-      const g = d.over ? k.trough(0, { max: d.max ?? 100 }) : k.gasSyringe(0, { max: d.max ?? 100 }); const b1 = k.reagent([g.x - 0.1, 0.09, 0], ''), l1 = k.label('', [g.x - 0.1, 0.0575, 0.037], 0.05, 0.034); d.set?.(k, b, g);
-      return (u, dt) => { const t = u * dur(b), V = d.V(b, t), rate = u > 0 && u < 1 ? (d.V(b, t + 0.5) - V) * 2 : 0; g.fl.set(u > 0 ? val(d.ml ?? 50, b) : 0.01, val(d.color?.(b, u) ?? '#d6e4e2', b), d.alpha?.(b, u) ?? 0.35); g.solid.set(d.solid?.(b, u) ?? 0.8 * (1 - ramp(u, 0, 0.9)), val(d.sc ?? '#c9ced2', b)); d.over ? g.gas(V) : g.sy.set(V); g.update(dt, clamp(rate * 26, 0, 130)); l1.set(val(d.bottle, b) || 'Acid'); };
+      const g = d.over ? k.trough(0, { max: d.max ?? 100 }) : k.gasSyringe(0, { max: d.max ?? 100 }); const b1 = k.reagent([g.x - 0.1, 0.09, 0], ''), l1 = k.label('', [g.x - 0.1, 0.0575, 0.037], 0.05, 0.034), more = d.set?.(k, b, g);
+      return (u, dt) => { more?.(u, dt); const t = u * dur(b), V = d.V(b, t), rate = u > 0 && u < 1 ? (d.V(b, t + 0.5) - V) * 2 : 0; g.fl.set(u > 0 ? val(d.ml ?? 50, b) : 0.01, val(d.color?.(b, u) ?? '#d6e4e2', b), d.alpha?.(b, u) ?? 0.35); g.solid.set(d.solid?.(b, u) ?? 0.8 * (1 - ramp(u, 0, 0.9)), val(d.sc ?? '#c9ced2', b)); d.over ? g.gas(V) : g.sy.set(V); g.update(dt, clamp(rate * 26, 0, 130)); l1.set(val(d.bottle, b) || 'Acid'); };
     },
   };
 }
