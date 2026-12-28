@@ -14,8 +14,8 @@ export function tubes(d) {
     cols: one ? [['s', d.sCol || 'sample'], ['see', 'what you see']] : [['s', d.sCol || 'sample'], ['r', d.rCol || 'added'], ['see', 'what you see']],
     read: b => ({ s: d.S[b.p.s][0], r: d.R[b.p.r][0], sk: b.p.s, rk: b.p.r, see: look(b.p.s, b.p.r, b).see, ...d.extra?.(b) }),
     scene(k, b) {
-      const rk = k.rack(N, [-0.03, 0, 0]), fizz = k.bubbles(30, 0.0013), puff = k.haze([0, 0, 0], 0.0084, 0.045), dr = k.dropper(), glow = k.glow([0, 0, 0], 0.05), hot = k.glow([0, 0, 0], 0.05);
-      const bs = k.reagent([-0.24, 0.05, 0], '', '#dfe9e4'), br = k.reagent([0.22, 0.05, 0], '', '#dfe9e4'), sl = k.label('', [-0.24, 0.0175, 0.037], 0.05, 0.034), rl = k.label('', [0.22, 0.0175, 0.037], 0.05, 0.034); d.set?.(k, b);
+      const side = 0.225 + Math.max(0, N - 7) * 0.019, rk = k.rack(N, [-0.03, 0, 0]), fizz = k.bubbles(30, 0.0013), puff = k.haze([0, 0, 0], 0.0084, 0.045), dr = k.dropper(), glow = k.glow([0, 0, 0], 0.05), hot = k.glow([0, 0, 0], 0.05);
+      const bs = k.reagent([-side - 0.03, 0.05, 0], '', '#dfe9e4'), br = k.reagent([side - 0.01, 0.05, 0], '', '#dfe9e4'), sl = k.label('', [-side - 0.03, 0.0175, 0.037], 0.05, 0.034), rl = k.label('', [side - 0.01, 0.0175, 0.037], 0.05, 0.034); d.set?.(k, b);
       const paint = (t, s, r, u) => {
         const [, c0, a0 = 0.35] = d.S[s], [, rc = '#dfe9e4', ra = 0.3] = d.R[r], q = look(s, r, b), done = ramp(u, 0.35, 0.8), into = ramp(u, 0.25, 0.4), c1 = q.c?.[0] ?? c0, a1 = q.c?.[1] ?? a0, solid0 = d.S[s][3];
         const cloud = q.ppt ? Math.sin(Math.PI * ramp(u, 0.3, 1.25)) : 0; t.set((solid0 ? 0.02 : 7) + 3 * into + (solid0 ? 7 * into : 0), k.mixc(k.mixc(c0, solid0 && into > 0 ? rc : c0, 1), q.ppt && cloud > 0.05 ? q.ppt : c1, q.ppt && cloud > 0.05 ? Math.max(cloud * 0.8, done * (q.c ? 0.5 : 0)) : done), Math.max(a0 + (a1 - a0) * done, cloud * 0.92));
