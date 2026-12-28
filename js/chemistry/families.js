@@ -110,7 +110,7 @@ export function curve(d) {
 }
 
 // One beaker on the bench, on a hotplate (d.hot) or on a balance (d.mass). d.look(b, u) says how it stands at time u:
-// { ml, c, a: colour and strength, solid: mL lying at the bottom, sc: its colour, fizz, steam, heat, glow, float: [mL, colour] }
+// { ml, c, a: colour and strength, solid: mL lying at the bottom, sc: its colour, fizz, steam, heat, glow, float: [mL, colour, strength] }
 export function pot(d) {
   return {
     T: d.T ?? 3.5, go: d.go || 'Begin', snd: d.snd || 'pour', view: { at: [0.03, 0, 0.1], w: 0.62, h: 0.3, az: -4, el: 14, ...d.view },
@@ -119,7 +119,7 @@ export function pot(d) {
       const bub = k.bubbles(60, 0.0018), st = k.steam(24), gl = k.glow([0, -0.04, z0 + 0.04], 0.09), rod = k.cyl(0.0024, v.top * 1.9, 'glass', [0, 0, 0]); const bs = (d.bottles || []).map(([t, c, a], i) => k.reagent([i % 2 ? 0.16 + 0.04 * i : -0.17 - 0.035 * i, 0.07, 0], t, c || '#dfe9e4', { alpha: a ?? 0.4 })); const more = d.set?.(k, b, v); let t = 0;
       return (u, dt, s) => {
         t += dt; const q = d.look(b, u, s), on = u > 0 && u < 1; v.set(q.ml ?? 120, q.c ?? '#cfe3e6', q.a ?? 0.4); so.set(q.solid || 0, q.sc || '#f2efe6'); hp?.set(q.heat || 0); bal?.set(d.mass(b, u, s));
-        fl.visible = !!q.float?.[0]; if (fl.visible) { const h = v.height((q.ml ?? 120) + q.float[0]) - v.level, r = v.radius(v.level + h / 2) * 0.99; fl.scale.set(r, r, Math.max(0.001, h)); fl.position.z = v.level + h / 2 + 0.002; fl.material.color.set(q.float[1]); }
+        fl.visible = !!q.float?.[0]; if (fl.visible) { const h = v.height((q.ml ?? 120) + q.float[0]) - v.level, r = v.radius(v.level + h / 2) * 0.99; fl.scale.set(r, r, Math.max(0.001, h)); fl.position.z = v.level + h / 2 + 0.002; fl.material.color.set(q.float[1]); fl.material.opacity = q.float[2] ?? 0.85; }
         bub.update(dt, 90 * (q.fizz || 0), [0, 0, z0 + 0.006], z0 + v.level, v.radius(0.01) * 0.8); st.update(dt, 12 * (q.steam || 0), [0, 0, z0 + v.level], z0 + v.top + 0.1, 0.02); gl.set(q.glow?.[1] || 0, q.glow?.[0]); const w = q.stir && on ? 0.02 : 0; rod.visible = !!q.stir; rod.position.set(0.012 + w * Math.cos(t * 9), w * Math.sin(t * 9), z0 + v.top); rod.rotation.y = 0.18; more?.(u, dt, s, q);
       };
     },
