@@ -169,7 +169,8 @@ export class Lab {
   fitCamera(ms = 0) {
     const r = e => e.getBoundingClientRect(), small = innerWidth <= 940, box = r(this.root);
     const free = small ? { l: 0, r: 0, t: 40, b: 0 } : { l: r(this.card).right + 8, r: box.right - r(this.note).left + 8, t: 58, b: box.bottom - r(this.bar).top + 8 };
-    if (!this.seen) { this.seen = true; this.stage.look(this.level.view, free, 1500); } else { this.stage.free = free; this.stage.fly ? this.stage.look(this.level.view, free, 900) : this.stage.place(true); }
+    const view = small ? { ...this.level.view, w: this.level.view.w * 1.14 } : this.level.view;
+    if (!this.seen) { this.seen = true; this.stage.look(view, free, 1500); } else { this.stage.free = free; this.stage.fly ? this.stage.look(view, free, 900) : this.stage.place(true); }
   }
   frame(dt) { if (this.b.running) this.b.advance(Math.min(dt, 0.05) * this.speed); this.scene.update(dt); this.drawLive(); }
   save() { return { S: this.S, bench: this.b.save() }; }

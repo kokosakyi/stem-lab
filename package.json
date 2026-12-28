@@ -1,1 +1,1 @@
-{ "name": "stem-lab", "private": true, "type": "module", "scripts": { "test": "node test/physics.mjs", "start": "npx serve ." } }
+{ "name": "stem-lab", "private": true, "type": "module", "scripts": { "test": "node test/physics.mjs && node test/levels.mjs", "start": "npx serve ." } }

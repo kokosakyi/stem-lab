@@ -1,5 +1,5 @@
 // Just enough mathematics setting for a school physics book.
-//   \frac{a}{b}  \sqrt{x}  x^{2}  x_{0}  \t{upright words}
+//   \frac{a}{b}  \sqrt{x}  \overline{x}  x^{2}  x_{0}  \t{upright words}
 export function tex(src) {
   src = src.replace(/ \\t\{ /g, ' \\t{');
   let i = 0;
@@ -10,6 +10,7 @@ export function tex(src) {
       const w = /^\\([a-z]+)/.exec(src.slice(i))[1]; i += w.length + 1;
       if (w === 'frac') { const a = group(), b = group(); return `<span class="fr"><span>${a}</span><span>${b}</span></span>`; }
       if (w === 'sqrt') return `<span class="rt"><span class="rs">√</span><span class="rb">${group()}</span></span>`;
+      if (w === 'overline') return `<span class="ov">${group()}</span>`;
       if (w === 't') { i++; const e = src.indexOf('}', i), s = src.slice(i, e); i = e + 1; return `<span class="up">${s}</span>`; }
     }
     if (c === '^' || c === '_') { i++; return `<${c === '^' ? 'sup' : 'sub'}>${group()}</${c === '^' ? 'sup' : 'sub'}>`; }

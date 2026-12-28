@@ -67,6 +67,7 @@ button{cursor:pointer;touch-action:manipulation}
 .mx{white-space:nowrap}p .mx{white-space:normal}.op{padding:0 .24em}.gap{display:inline-block;width:2.2em}.up{font-style:normal;white-space:pre}
 .mx sup,.mx sub{font-size:.68em;line-height:0}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.12;margin:0 .15em;font-size:.88em}.fr>span:first-child{border-bottom:1.2px solid currentColor;padding:0 .2em 1px}.fr>span:last-child{padding:1px .2em 0}
+.ov{border-top:1px solid;padding-top:.05em}
 .rt{display:inline-flex;align-items:stretch;vertical-align:middle}.rs{font-size:1.45em;line-height:1;align-self:center;transform:scaleY(1.35);margin-right:-.06em}.rb{border-top:1.3px solid currentColor;padding:2px .15em 0}
 figure{margin:4px 0 12px}figure svg{display:block;width:100%;max-width:400px;margin:auto}
 figcaption{font-size:15px;font-style:italic;text-align:center;color:var(--soft);line-height:1.3;margin-top:3px}
@@ -131,6 +132,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
  #home{background:linear-gradient(to top,rgba(9,18,26,.95),rgba(9,18,26,.7) 34%,transparent 58%)}
  .deck .bar{order:2;width:100%}.deck .card{order:1}.deck .note{order:3}.deck.study .note{order:1}.card,.note{max-height:none;align-self:stretch;flex:none}.ctl{flex:1 1 200px}
  .hero h1{font-size:56px}.flow{font-size:17px}.pg{padding-inline:22px}
+ /* settings that a step has fixed only push the button off a small screen */
+ .ctl.off{display:none}
+ .btop{flex-wrap:nowrap;gap:6px;padding:0 50px 10px 4px}.btop button{padding:4px 10px;font-size:15px;white-space:nowrap}
 }
 @media(min-width:941px){.deck{display:contents}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

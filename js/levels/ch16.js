@@ -107,7 +107,7 @@ make({
     Q('Take off 0.5 mm for the hole. How wide is the lamp, in cm?', 'D', 'cm', b => (last(b).d - 0.5) / 10 * 2, b => `(${last(b).d} − 0.5) × 4.00 ÷ 2.00 = ${((last(b).d - 0.5) * 2).toFixed(1)} mm = ${((last(b).d - 0.5) / 5).toFixed(2)} cm`, '', { truth: b => b.p.hid, tt: 0.15 }),
   ],
   lesson: [
-    ['p', '<b>Never look at the Sun</b>, not through a pinhole, nor dark glass, nor for a moment through a telescope. It burns the eye without pain. We turn our back to it and look at its picture.'], ['h', 'Similar triangles'], ['p', 'Light goes straight. Rays from the two edges of the Sun cross in the hole. They make two triangles of the same shape, one huge and one small.'], ['eq', '\\frac{d}{L} = \\frac{D}{\\t{distance}}'], ['fig', 'pipe', 'The Sun outside, its picture inside.', {}],
+    ['p', '<b>Never look at the Sun</b>, not through a pinhole, nor dark glass, nor for a moment through a telescope. It burns the eye without pain. We turn our back to it and look at its picture.'], ['h', 'Similar triangles'], ['p', 'Light goes straight. Rays from the two edges of the Sun cross in the hole. They make two triangles of the same shape, one huge and one small.'], ['eq', '\\frac{d}{L} = \\frac{D}{\\t{distance}}'], ['fig', 'pinhole', 'The rays cross in the hole. The Sun outside, its picture inside.', {}],
     ['ex', 'The image is 14.0 mm wide in a tube 1.50 m long. How wide is the Sun, at 1.50 × 10⁸ km?', '$14.0 ÷ 1500 × 1.50 × 10^{8} = 1.40 × 10^{6}$ km.'],
     ['tip', 'd and L must be in the <b>same</b> unit before you divide.'],
     ['p', 'The Sun covers about half a degree of the sky, as much as a small pea at arm’s length. So does the Moon. It is 400 times smaller and 400 times nearer. By this lucky chance we have total eclipses.'],
