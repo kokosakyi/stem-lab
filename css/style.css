@@ -71,7 +71,7 @@ button{cursor:pointer;touch-action:manipulation}
 figure{margin:4px 0 12px}figure svg{display:block;width:100%;max-width:400px;margin:auto}
 figcaption{font-size:15px;font-style:italic;text-align:center;color:var(--soft);line-height:1.3;margin-top:3px}
 figure svg *{vector-effect:non-scaling-stroke}figure line,figure path,figure circle,figure rect{stroke:var(--ink);stroke-width:1.35;fill:none;stroke-linecap:round;stroke-linejoin:round}
-figure .pp{fill:#f3e8cc;stroke:var(--ink);stroke-width:1.4}figure .f{stroke-width:.75;opacity:.62}figure .v,figure .hd{stroke:var(--wax);stroke-width:1.8}figure .hd{fill:var(--wax)}figure .w{stroke:var(--ink);stroke-width:1.2}figure .hd.w{fill:var(--ink)}figure .ink{fill:var(--ink)}
+figure .pp{fill:#f3e8cc;stroke:var(--ink);stroke-width:1.4}figure .pg0{fill:var(--paper);stroke:none}figure .wt{fill:rgba(74,130,150,.2);stroke:none}figure .f{stroke-width:.75;opacity:.62}figure .v,figure .hd{stroke:var(--wax);stroke-width:1.8}figure .hd{fill:var(--wax)}figure .w{stroke:var(--ink);stroke-width:1.2}figure .hd.w{fill:var(--ink)}figure .ink{fill:var(--ink)}
 figure text{font:16px var(--std);fill:var(--ink);text-anchor:middle}figure text.m{font-size:14px}figure text.i{font-style:italic}
 .ex,.tip,.deep{margin:4px 0 12px;padding:9px 13px;font-size:16.5px;line-height:1.42}.ex p,.tip p,.deep p{margin:0}.ex p+p{margin-top:5px}
 .ex{border:1px solid var(--rule);background:rgba(255,250,230,.42)}.tip{background:rgba(166,35,28,.09)}.deep{background:rgba(29,66,89,.11)}

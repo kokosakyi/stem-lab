@@ -2,6 +2,9 @@
 import { Bench, lineFit } from './bench.js';
 import { draw } from './graph.js';
 import { play } from './sound.js';
+import { parts } from './parts.js';
+import { right } from './marking.js';
+export { right };
 
 const KIND = { predict: 'Place your wager', do: 'Try it', measure: 'Take readings', fit: 'Draw the graph', plot: 'Study the graph', calc: 'Work it out', choose: 'Decide', challenge: 'The challenge' };
 const val = (f, b) => typeof f === 'function' ? f(b) : f;
@@ -18,7 +21,7 @@ export class Lab {
       <div class="deck"><div class="card" aria-live="polite"></div><div class="note"></div><div class="bar"></div></div>`;
     this.card = root.querySelector('.card'); this.note = root.querySelector('.note'); this.bar = root.querySelector('.bar');
     root.querySelector('[data-a=leave]').onclick = () => on.leave(); root.querySelector('[data-a=read]').onclick = () => on.read();
-    this.kit = stage.clear(); this.scene = level.scene(this.kit, b); stage.chalk(level.name, level.chalk);
+    this.kit = parts(stage.clear()); this.scene = level.scene(this.kit, b); stage.chalk(level.name, level.chalk);
     if (this.scene.row) b.rows.forEach(r => this.scene.row(r));
     b.on = (e, k, v) => this.event(e, k, v);
     this.controls(); this.enter(!saved); this.fitCamera(0);
@@ -130,7 +133,7 @@ export class Lab {
       if (s.k === 'fit') { if (this.lineFor !== this.S.i) { this.line = { origin: s.origin }; this.lineFor = this.S.i; } const w = this.line.best; if (w) { const X = 1; this.line.y1 = undefined; }
         opt.line = this.line; opt.onLine = l => { const g = this.card.querySelector('.grad'); if (g) g.textContent = `gradient ${l.m.toPrecision(3)} ${s.gunit}`; };
         if (w) { this.line.y1 = 0; draw(this.note.querySelector('.graph'), opt); const xr = lineReach(pts); this.line.y0 = w.c; this.line.y1 = w.c + w.m * xr; } }
-      if (s.k === 'plot' && this.solved) { const k = pts.reduce((q, p) => q + p[1] * Math.sin(p[0] * Math.PI / 90), 0) / pts.reduce((q, p) => q + Math.sin(p[0] * Math.PI / 90) ** 2, 0); opt.curve = v => k * Math.sin(v * Math.PI / 90); }
+      if (s.curve && this.solved) opt.curve = s.curve(pts, b);
       draw(this.note.querySelector('.graph'), opt);
     }
   }
@@ -145,7 +148,7 @@ export class Lab {
     this.bar.innerHTML = L.controls.map(c => c.opts
       ? `<div class="ctl ${locked(c.id) ? 'off' : ''}" style="min-width:0"><span>${c.label}</span><div class="seg">${c.opts.map(([v, t], i) => `<button data-c="${c.id}" data-o="${i}" ${locked(c.id) ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>`
       : `<div class="ctl ${locked(c.id) ? 'off' : ''}"><span><label for="c-${c.id}">${c.label}</label><output id="o-${c.id}"></output></span><div class="sl"><button data-n="${c.id}" data-d="-1" ${locked(c.id) ? 'disabled' : ''} aria-label="Less">−</button><input type="range" id="c-${c.id}" ${locked(c.id) ? 'disabled' : ''} min="${c.min}" max="${val(c.max, b)}" step="${c.step}"><button data-n="${c.id}" data-d="1" ${locked(c.id) ? 'disabled' : ''} aria-label="More">+</button></div></div>`).join('')
-      + `<div class="ctl" style="min-width:0"><span>Film speed</span><div class="seg">${(L.speeds ?? [0.1, 0.25, 1]).map(v => `<button data-v="${v}">${v === 0.25 ? '¼' : v === 0.1 ? '⅒' : v}×</button>`).join('')}</div></div>`
+      + (L.speeds && L.speeds.length < 2 ? '' : `<div class="ctl" style="min-width:0"><span>Film speed</span><div class="seg">${(L.speeds ?? [0.1, 0.25, 1]).map(v => `<button data-v="${v}">${v === 0.25 ? '¼' : v === 0.1 ? '⅒' : v}×</button>`).join('')}</div></div>`)
       + `<div class="acts">${L.actions.filter(a => !a.when || a.when(b)).map(a => `<button class="big ${a.quiet ? 'quiet' : ''}" data-act="${a.id}">${a.label}</button>`).join('')}</div>`;
     const find = id => L.controls.find(c => c.id === id);
     const put = (id, v) => { const c = find(id), hi = val(c.max, b), q = Math.round(Math.min(hi, Math.max(c.min, v)) / c.step) * c.step; b.set(id, +q.toFixed(4)); };
@@ -174,9 +177,3 @@ export class Lab {
 }
 const lineReach = pts => { const m = Math.max(...pts.map(p => p[0])) * 1.12, p = 10 ** Math.floor(Math.log10(m / 5)), r = m / 5 / p, s = (r > 5 ? 10 : r > 2 ? 5 : r > 1 ? 2 : 1) * p; return Math.ceil(m / s) * s * 0.94; };
 const near10 = q => { const l = Math.log10(Math.abs(q)); return Number.isFinite(l) && Math.abs(l) > 0.9 && Math.abs(l - Math.round(l)) < 0.012; };
-// Accept the tolerance, or the exact answer properly rounded to at least two significant figures.
-export function right(raw, v, a, s) {
-  if (Math.abs(v - a) <= Math.max(Math.abs(a) * s.tol, s.abs ?? 0) + 1e-9) return true;
-  const d = (raw.split('.')[1] || '').replace(/e.*/, '').length, sig = raw.replace(/^[-+0.]+/, '').replace(/\D/g, '').length;
-  return sig >= 2 && Math.abs(v - +a.toFixed(d)) < 1e-9;
-}

@@ -18,7 +18,7 @@ let sending = Promise.resolve(), sent = '';
 const keepCloud = () => { if (!cloud) return; const s = JSON.stringify(save.levels); if (s === sent) return; sent = s; sending = sending.then(() => cloud.set({ levels: JSON.parse(s) })).catch(() => { sent = ''; }); };
 const stars = id => { const l = save.levels[id]; return l ? (l.lab ? 1 : 0) + (l.neat ? 1 : 0) + (l.exam >= 3 ? 1 : 0) : 0; };
 const total = () => levels.reduce((s, l) => s + stars(l.id), 0);
-const RANKS = [[0, 'Apprentice'], [3, 'Laboratory assistant'], [8, 'Demonstrator'], [14, 'Lecturer'], [20, 'Professor'], [24, 'Fellow of the Laboratory']];
+const RANKS = [[0, 'Apprentice'], [6, 'Laboratory assistant'], [24, 'Demonstrator'], [75, 'Lecturer'], [170, 'Reader'], [320, 'Professor'], [levels.length * 3, 'Fellow of the Laboratory']];
 const rank = () => RANKS.filter(r => total() >= r[0]).at(-1)[1];
 (async () => {
   try {
@@ -33,22 +33,23 @@ const rank = () => RANKS.filter(r => total() >= r[0]).at(-1)[1];
 // ---- views ----
 let view = 'loading', stage, mj, book, lab = null, current = null, bookFrom = 'home', idle = null, bookPage = 0;
 const go = v => { view = v; document.body.dataset.view = v; $('home').hidden = v !== 'home'; if (v !== 'book') book.close(); $('sheet').hidden = v !== 'sheet'; if ($('lab').innerHTML) $('lab').hidden = v !== 'lab'; stage.resize(); };
-const nextLevel = () => levels.find(l => !save.levels[l.id]?.lab) ?? levels.find(l => stars(l.id) < 3);
+// What to offer next: unfinished work first, then the first new experiment after the last one done, then any missing stars.
+const nextLevel = () => { const at = Math.max(0, levels.findIndex(l => l.id === save.last)), ring = [...levels.slice(at), ...levels.slice(0, at)]; return (save.wip[save.last] && byId[save.last]) || ring.find(l => !save.levels[l.id]?.lab) || ring.find(l => stars(l.id) < 3); };
 
 function putAway() { if (lab) { keepWip(); lab.dispose(); lab = null; } }
 function keepWip() { if (lab) { save.wip[current.id] = lab.save(); keep(); } }
 
 function home() {
   putAway(); idle = stage.home(); go('home');
-  const n = nextLevel(), some = levels.filter(l => stars(l.id) < 3).slice(0, 3); stage.chalk(some.length ? 'On the bench today' : 'All stars earned', some.length ? some.map(l => l.name) : ['Every experiment complete', 'Well done']);
+  const n = nextLevel(), from = Math.max(0, levels.indexOf(n)), some = levels.slice(from).filter(l => stars(l.id) < 3).slice(0, 3); stage.chalk(some.length ? 'On the bench today' : 'All stars earned', some.length ? some.map(l => l.name) : ['Every experiment complete', 'Well done']);
   $('next').hidden = !n; if (n) $('next').textContent = `${save.wip[n.id] ? 'Resume' : 'Next'}: ${n.name}`; $('next').onclick = () => save.wip[n.id] ? bench(n.id) : lesson(n.id, true);
   $('rank').innerHTML = `<span>${rank()}</span><span class="stars">${starShape(true)}</span><span>${total()} of ${levels.length * 3} stars</span>`;
 }
-function contents(cover) { current = null; bookFrom = lab ? 'lab' : 'home'; go('book'); book.open({ ...contentsBlocks(stars), contents: true }, { cover, page: cover ? 0 : 1 }); }
+function contents(cover) { const at = current || byId[save.last]; current = null; bookFrom = lab ? 'lab' : 'home'; go('book'); book.open({ ...contentsBlocks(stars), contents: true }, { cover, page: 0, mark: !cover && at && `id="ch${at.chapter}"` }); }
 function lesson(id, cover, page = 0) { if (lab && current?.id !== id) { putAway(); idle = stage.home(); } current = byId[id]; bookFrom = lab ? 'lab' : 'home'; go('book'); book.open(lessonBlocks(current), { cover, page, begin: true }); }
 function bench(id) {
   if (lab && current?.id === id) return go('lab');
-  putAway(); current = byId[id]; idle = null; view = 'lab'; go('lab');
+  putAway(); current = byId[id]; save.last = id; idle = null; view = 'lab'; go('lab');
   let saved = save.wip[id]; if (saved && !(saved.S?.i < current.steps.length)) saved = null;
   const start = s => new Lab({ root: $('lab'), stage, mj, level: current, saved: s, on: { leave: home, read: () => lesson(current.id), finish: m => finish(m), save: () => setTimeout(keepWip) } });
   try { lab = start(saved); } catch (e) { if (!saved) throw e; delete save.wip[id]; lab = start(null); }
@@ -60,7 +61,7 @@ function finish(miss) {
 
 // ---- the examination ----
 function exam(id, miss) {
-  current = byId[id]; const qs = lessons[id].exam; go('sheet'); $('sheet').scrollTop = 0;
+  current = byId[id]; const qs = current.exam ?? lessons[id].exam; go('sheet'); $('sheet').scrollTop = 0;
   $('sheet').innerHTML = `<form class="sheet"><h2>Examination paper</h2><p class="sub">${current.name}. Four questions. Three correct earns the star.</p>
     ${qs.map((q, i) => `<div class="q" data-q="${i}"><p>${i + 1}. ${q.q}</p>${q.opts ? q.opts.map((o, j) => `<button type="button" class="opt" data-j="${j}" aria-pressed="false">${o}</button>`).join('') : `<div class="ansr"><label for="q${i}">Answer</label><input id="q${i}" inputmode="decimal" autocomplete="off"><span>${q.unit || 'no unit'}</span></div>`}</div>`).join('')}
     <p class="hint" id="qmsg" role="status"></p><div class="row"><button class="big">Hand in the paper</button><button type="button" class="link" id="skip">Leave without answering</button></div></form>`;

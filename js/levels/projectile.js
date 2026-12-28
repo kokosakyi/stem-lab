@@ -43,7 +43,7 @@ export default {
     { k: 'measure', t: 'Fire at six different angles covering 15° to 75°. Tilt the barrel by dragging it, or use the slider.', of: 'angle', n: 6, gap: 4, focus: b => [X0, 0, TOP + 0.12],
       also: b => b.rows.some(r => r.angle >= 40 && r.angle <= 50) && b.rows.some(r => r.angle < 25) && b.rows.some(r => r.angle > 65),
       hint: 'Try 15°, 30°, 45°, 60° and 75°, then one more. You need at least one shot below 25°, one near 45° and one above 65°.', reveal: true },
-    { k: 'plot', t: 'Your shots on graph paper. What do you notice about angles that add up to 90°, such as 30° and 60°?', x: { f: r => r.angle, label: 'θ / °' }, y: { f: r => r.R, label: 'R / m' },
+    { k: 'plot', curve: pts => { const w = p => Math.sin(p * Math.PI / 90), k = pts.reduce((q, p) => q + p[1] * w(p[0]), 0) / pts.reduce((q, p) => q + w(p[0]) ** 2, 0); return v => k * w(v); }, t: 'Your shots on graph paper. What do you notice about angles that add up to 90°, such as 30° and 60°?', x: { f: r => r.angle, label: 'θ / °' }, y: { f: r => r.R, label: 'R / m' },
       opts: ['The larger angle goes further', 'They land in the same place', 'The smaller angle goes further'], a: 1,
       why: 'sin 2θ has the same value at θ and at 90° − θ. One ball goes low and fast, its partner high and slow, and they meet at the same mark.' },
     { k: 'calc', t: 'Fire once at 45°. There sin 2θ = 1, so R = v²/g. Use that range to find the launch speed v of the gun. Take g = 9.81 m s⁻².', unit: 'm s⁻¹', sym: 'v', ans: b => Math.sqrt((b.last(r => r.angle === 45)?.R ?? NaN) * G), tol: 0.01,

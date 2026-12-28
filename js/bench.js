@@ -25,6 +25,13 @@ export class Sim {
   free() { this.data.delete(); this.model.delete(); }
 }
 
+// Experiments that are not about moving bodies keep their own equations and need only a clock.
+class Clock {
+  constructor(dt) { this.dt = dt; this.time = 0; }
+  step() { this.time += this.dt; }
+  forward() {} free() {}
+}
+
 export const G = 9.81;
 export const rad = Math.PI / 180;
 export const round = (x, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
@@ -52,7 +59,7 @@ export class Bench {
   }
   rebuild() {
     this.sim?.free();
-    this.sim = new Sim(this.mj, this.L.xml(this.p));
+    this.sim = this.L.xml ? new Sim(this.mj, this.L.xml(this.p)) : new Clock(this.L.dt);
     this.running = false;
     this.s = {};            // state of the present run only
     this.L.ready?.(this);

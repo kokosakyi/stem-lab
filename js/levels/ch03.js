@@ -1,0 +1,317 @@
+// Chapter 3. Forces and Newton's laws
+import { make, model, S, O, W, M, F, P, Q, D, X, Z, n, G, rad, round, jitter, rnd, pickOne, clamp, last, mean } from '../make.js';
+
+const PLACE = { Earth: 9.81, 'the Moon': 1.62, Mars: 3.71 }, HID = { Mercury: 3.70, Uranus: 8.87, Titan: 1.35, Neptune: 11.15 };
+const gAt = p => p.where === 'x' ? HID[p.hid] : PLACE[p.where];
+const LIFT = { rest: ['Standing still', 0], up: ['Speeding up, rising', 2.5], gentle: ['Gentle start, rising', 1.2], down: ['Speeding up, sinking', -2.0], cut: ['Cable cut!', -9.81] };
+const SPR = { one: ['One spring', 1], series: ['Two in series', 0.5], parallel: ['Two side by side', 2] };
+const kick = b => { const d = b.sim.data; let i = 0; for (const [m, a] of [[b.p.m1, b.p.a1], [b.p.m2, b.p.a2], [b.p.m3, b.p.a3]]) { const x = b.sim.q('x'), y = b.sim.q('y'), dx = 0.27 * Math.cos(a * rad) - x, dy = 0.27 * Math.sin(a * rad) - y, l = Math.hypot(dx, dy), f = m / 1000 * G; if (!i++) d.qfrc_applied[0] = d.qfrc_applied[1] = 0; d.qfrc_applied[0] += f * dx / l; d.qfrc_applied[1] += f * dy / l; } };
+const third = p => { const x = -(p.m1 * Math.cos(p.a1 * rad) + p.m2 * Math.cos(p.a2 * rad)), y = -(p.m1 * Math.sin(p.a1 * rad) + p.m2 * Math.sin(p.a2 * rad)); return { m3: Math.round(Math.hypot(x, y) / 5) * 5, a3: Math.round((Math.atan2(y, x) / rad + 360) % 360) }; };
+
+export default [
+make({
+  id: 'forcetable', ch: 3, name: 'The force table', tag: 'Three strings pull on a ring. Make it float free of the pin.',
+  chalk: ['balanced: ΣF = 0', 'forces add like arrows', 'W = mg'],
+  p: { m1: 100, a1: 0, m2: 100, a2: 180, m3: 0, a3: 270 }, view: { at: [0, 0, 0.13], w: 0.8, h: 0.5, el: 50, az: 0 }, speeds: [1],
+  secret: () => ({ s1: rnd(80, 140, 10), s2: rnd(60, 120, 10), t1: rnd(20, 50, 5), t2: rnd(110, 150, 5) }),
+  ctl: [S('m3', 'Third weight', 'g', 0, 200, 5), S('a3', 'Its direction', '°', 0, 359, 1)], cols: [['F', 'pulls / g'], ['m3', 'third / g', 0], ['a3', 'at / °', 0], ['off', 'ring off / mm', 0]],
+  xml: () => model('<body name="ring"><joint name="x" type="slide" axis="1 0 0" damping="1.2" range="-.028 .028" limited="true"/><joint name="y" type="slide" axis="0 1 0" damping="1.2" range="-.028 .028" limited="true"/><geom type="sphere" size=".01" mass=".03" contype="0" conaffinity="0"/></body>', { g: '0 0 0' }),
+  pre: kick, T: 2.2, done: 'click', go: 'Pull out the pin', read: b => ({ F: `${b.p.m1}@${b.p.a1}° ${b.p.m2}@${b.p.a2}°`, m3: b.p.m3, a3: b.p.a3, off: round(1000 * Math.hypot(b.sim.q('x'), b.sim.q('y')), 0) }),
+  scene(k, b) { const z = 0.16; k.cyl(0.25, 0.018, 'white', [0, 0, z - 0.012]); k.cyl(0.03, z, 'iron', [0, 0, z / 2]); k.cyl(0.12, 0.014, 'iron', [0, 0, 0.007]); const pan = k.panel([0, 0, z - 0.0055], 0.48, 0.48, { flat: true, px: 1000 }); pan.group.children[1].visible = false; pan.group.children[0].material.transparent = true;
+    pan.draw('x', (c, w, h) => { c.clearRect(0, 0, w, h); c.translate(w / 2, h / 2); c.fillStyle = '#efe4c8'; c.beginPath(); c.arc(0, 0, 497, 0, 7); c.fill(); c.strokeStyle = '#2a1a0e'; for (let a = 0; a < 360; a += 5) { const q = a * rad, l = a % 30 ? (a % 10 ? 16 : 26) : 40; c.lineWidth = a % 30 ? 2 : 4; c.beginPath(); c.moveTo(Math.cos(q) * 490, -Math.sin(q) * 490); c.lineTo(Math.cos(q) * (490 - l), -Math.sin(q) * (490 - l)); c.stroke(); if (a % 30 === 0) k.text(c, a, Math.cos(q) * 415, -Math.sin(q) * 415 + 12, 36); } for (const r of [60, 120]) { c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); } });
+    const ring = k.add(new k.THREE.TorusGeometry(0.02, 0.0035, 10, 40), k.m('brass').clone(), [0, 0, z + 0.006]), pin = k.cyl(0.003, 0.05, 'red', [0, 0, z + 0.02]); const S3 = ['blue', 'green', 'red'].map(c => ({ r: k.rope(0.0015, 'string'), d: k.rope(0.0015, 'string'), w: k.cyl(0.02, 0.03, c, [0, 0, 0]), p: k.cyl(0.014, 0.01, 'brass', [0, 0, 0], 'y'), a: k.arrow({ blue: '#2f62b5', green: '#3a8a55', red: '#c22a18' }[c], 0.004) }));
+    return () => { const x = b.sim.q('x'), y = b.sim.q('y'); ring.position.set(x, y, z + 0.006); pin.visible = !b.running && !b.s.fin; S3.forEach((s, i) => { const m = b.p['m' + (i + 1)], a = b.p['a' + (i + 1)] * rad, cx = Math.cos(a), cy = Math.sin(a), on = m > 0; for (const o of [s.r.mesh, s.d.mesh, s.w]) o.visible = on; s.p.position.set(cx * 0.262, cy * 0.262, z - 0.002); s.p.rotation.z = a; if (!on) return s.a.hide(); const u = [cx * 0.27, cy * 0.27, z + 0.008]; s.r.set([x + cx * 0.02, y + cy * 0.02, z + 0.006], u); s.d.set(u, [cx * 0.277, cy * 0.277, 0.09]); const c = Math.cbrt(m / 100); s.w.scale.set(c, c, c); s.w.position.set(cx * 0.277, cy * 0.277, 0.075); s.a.set([x + cx * 0.02, y + cy * 0.02, z + 0.02], [cx * m * 0.0011, cy * m * 0.0011, 0]); }); }; },
+  steps: [
+    W('A 30 g pull and a 40 g pull act on a ring at right angles. What single pull will balance them?', ['70 g', '50 g', '10 g'], 1, 'Forces add as arrows, not as numbers. Two sides of 3 and 4 at right angles close with a side of 5.'),
+    X('Pulls of 60 g at 0° and 80 g at 90° are already hanging. Set the third weight and its direction so that the ring stays centred when the pin is drawn.', [{ m3: 100, a3: 233 }], r => r.m3 && r.off <= 9, r => `The ring slid ${r.off} mm. Watch which way it goes and pull against it.`, 'The third force is equal to the sum of the other two and points exactly the opposite way.', { enter: b => { Object.assign(b.p, { m1: 60, a1: 0, m2: 80, a2: 90, m3: 0 }); b.rebuild(); b.on('param'); }, reveal: true, hints: ['Size: √(60² + 80²).', 'The two pulls add to an arrow at tan⁻¹(80/60) = 53°. Balance it from the opposite side, 180° further round.'] }),
+    Q('What is that third pull as a force, in newtons?', 'F', 'N', b => last(b).m3 / 1000 * G, b => `W = mg = ${(last(b).m3 / 1000).toFixed(3)} × 9.81 = ${(last(b).m3 / 1000 * G).toFixed(2)} N`, 'A gram is a unit of mass. Its weight on Earth is a little under a hundredth of a newton.', { hints: ['Turn grams to kilograms, then multiply by 9.81.'] }),
+    Q(b => `New weights: ${b.p.s1} g at ${b.p.t1}° and ${b.p.s2} g at ${b.p.t2}°. Work in grams. What is their total <i>upward</i> (90°) part?`, 'y', 'g', b => b.p.s1 * Math.sin(b.p.t1 * rad) + b.p.s2 * Math.sin(b.p.t2 * rad), b => `${b.p.s1} sin ${b.p.t1}° + ${b.p.s2} sin ${b.p.t2}° = ${(b.p.s1 * Math.sin(b.p.t1 * rad) + b.p.s2 * Math.sin(b.p.t2 * rad)).toFixed(1)} g`, b => `The part along 0° is ${b.p.s1} cos ${b.p.t1}° + ${b.p.s2} cos ${b.p.t2}° = ${(b.p.s1 * Math.cos(b.p.t1 * rad) + b.p.s2 * Math.cos(b.p.t2 * rad)).toFixed(1)} g.`, { enter: b => { Object.assign(b.p, { m1: b.p.s1, a1: b.p.t1, m2: b.p.s2, a2: b.p.t2, m3: 0 }); b.rebuild(); }, hints: ['Resolve each: m sin θ. Then add.'] }),
+    X('Now balance these two with one weight.', b => [third(b.p)], r => r.m3 && r.off <= 9, r => `The ring slid ${r.off} mm.`, 'You solved it by components and proved it on the table.', { hints: ['Combine your two parts by Pythagoras for the size.', 'tan θ = upward ÷ sideways gives the sum. The balancing pull is at θ + 180°.'] }),
+  ],
+  lesson: [
+    ['p', 'A force is a push or a pull, and it has a direction. When several act at once, a body responds only to their sum, and the sum is found by laying the arrows head to tail.'], ['fig', 'force3', 'Three forces that balance make a closed triangle.', {}],
+    ['h', 'Equilibrium'], ['p', 'If a body stays at rest, or moves steadily in a straight line, the forces on it add to zero. That is <b>Newton’s first law</b>, and it gives two equations for the price of one:'], ['eq', 'ΣF_{x} = 0     ΣF_{y} = 0'],
+    ['h', 'Resolving'], ['p', 'Any force can be replaced by two at right angles. If $F$ makes angle θ with the horizontal, its parts are $F \\t{cos }θ$ along and $F \\t{sin }θ$ up.'],
+    ['ex', 'A picture of weight 20 N hangs from two cords, each at 60° to the horizontal. Find the tension in each.', 'Upward: $2T \\t{sin }60° = 20$, so $T = 11.5$ N.'],
+    ['tip', 'Start with a <b>free-body diagram</b>: one dot, and an arrow for each force acting <i>on</i> it. Leave out every force that it exerts on other things.'],
+    ['tip', 'Cosine goes with the direction <i>beside</i> the angle. If you turn through the angle to reach it, use cosine.'],
+    ['deep', 'Pull a washing line tight and hang one sock from the middle. The sag angle is tiny, so the tension must be many times the weight of the sock. No finite tension can make a loaded line perfectly level.'],
+  ],
+  exam: [
+    ['Forces of 5.0 N east and 12 N north act on a body. What is the size of the resultant?', 13, 'N', '√(25 + 144) = 13 N.'],
+    ['What is the horizontal component of a 40 N force at 30° above the horizontal?', 40 * Math.cos(30 * rad), 'N', '40 cos 30° = 34.6 N.'],
+    ['Three forces keep a ring at rest. Two of them add to 8 N pointing west. The third is', ['8 N west', '8 N east', '0 N'], 1, 'It must cancel the sum of the others.'],
+    ['Which set of three forces could <i>not</i> be in equilibrium?', ['3 N, 4 N, 5 N', '2 N, 3 N, 6 N', '5 N, 5 N, 5 N'], 1, '2 + 3 is less than 6, so the triangle can never close.'],
+  ],
+}),
+make({
+  id: 'inertia', ch: 3, name: 'Inertia', tag: 'Whip the card away and leave the coin behind.',
+  chalk: ['no net force → no change of motion', 'friction gets only a moment', 'mass = laziness'],
+  p: { v: 0.3 }, view: { at: [0.02, 0, 0.1], w: 0.5, h: 0.26, el: 18 }, go: 'Flick the card', snd: 'clack', T: 0.9, speeds: [0.1, 0.25, 1],
+  ctl: [S('v', 'Speed of the card', 'm s⁻¹', 0.1, 2, 0.05, 2)], cols: [['v', 'card / m s⁻¹', 2], ['x', 'dragged / cm', 1], ['r', 'coin']],
+  xml: p => model(`<geom type="box" size=".031 .031 .02" pos="0 0 .002" friction=".5"/>${[0, 1, 2, 3].map(i => `<geom type="box" size="${i < 2 ? '.0025 .034' : '.034 .0025'} .06" pos="${[[-0.0335, 0], [0.0335, 0], [0, -0.0335], [0, 0.0335]][i].join(' ')} .07" friction=".5"/>`).join('')}
+    <body name="card" pos="0 0 .1306"><joint name="c" type="slide" axis="1 0 0"/><geom type="box" size=".045 .045 .0006" mass="5" friction=".35 .005 .0001" contype="4" conaffinity="0"/></body>
+    <body name="coin" pos="0 0 .1332"><freejoint/><geom type="cylinder" size=".013 .002" mass=".008" friction=".35 .005 .0001" contype="0" conaffinity="5" solref=".003 1"/></body>`, { dt: 0.0005, opt: 'cone="elliptic" impratio="10"' }),
+  pre(b) { if (b.running && b.sim.pos('card')[0] < 0.35) b.sim.v('c', Math.min(b.p.v, b.sim.time * 60)); else b.sim.v('c', 0); },
+  tick(b) { const x = b.sim.pos('coin')[0]; if (b.s.slid === undefined && b.sim.pos('card')[0] - 0.045 > x) b.s.slid = x; },
+  read(b) { const p = b.sim.pos('coin'); return { v: b.p.v, x: round((b.s.slid ?? Math.abs(p[0])) * 100, 1), r: p[2] < 0.12 && Math.abs(p[0]) < 0.034 ? 'fell in' : 'missed' }; },
+  scene(k, b) { k.beaker([0, 0, 0.002], 0.034, 0.128).fill(0); const card = k.box(0.09, 0.09, 0.0014, 'red', [0, 0, 0.1306]), coin = k.group(); k.cyl(0.013, 0.004, 'gold', [0, 0, 0], 'z', coin); const fin = k.group(); k.cyl(0.006, 0.05, 'putty', [-0.025, 0, 0], 'x', fin); return () => { const c = b.sim.pos('card'), p = b.sim.pos('coin'), q = b.sim.quat('coin'); card.position.set(...c); coin.position.set(...p); coin.quaternion.set(q[1], q[2], q[3], q[0]); fin.position.set(-0.06 + Math.min(0.03, c[0]), 0, 0.131); }; },
+  steps: [
+    W('A coin rests on a card across a glass. You flick the card away as fast as you can. What does the coin do?', ['It flies off with the card', 'It drops into the glass', 'It jumps upward'], 1, 'The coin has inertia. It needs a force to get moving, and friction pulls on it only for the instant that the card is passing beneath.'),
+    D('First be gentle. Flick the card at 0.20 m s⁻¹.', [{ v: 0.2 }], { set: { v: 0.2 }, lock: ['v'], say: 'The coin rode away with the card. Slow motion gives friction all the time it needs.' }),
+    X('Now find a speed that leaves the coin behind.', [{ v: 1.5 }], r => r.r === 'fell in', 'The coin still travelled with the card. Be more sudden.', 'The coin was hardly disturbed. It fell straight down into the glass.', { reveal: true, hint: 'Go above 1 m s⁻¹.' }),
+    M('Take three more flicks between 0.8 and 2.0 m s⁻¹ and compare how far the coin was dragged.', 'v', 4, [0.8, 1.1, 1.6, 2].map(v => ({ v })), { gap: 0.15, where: r => r.v >= 0.8, hint: 'Four different speeds in all, 0.8 m s⁻¹ or more.', say: 'The quicker the card, the less the coin was dragged before the card had gone.' }),
+    Q('Suppose friction accelerates the coin at 3.4 m s⁻² and the card is under it for 0.030 s. What speed does the coin gain?', 'v', 'm s⁻¹', () => 0.102, () => 'v = at = 3.4 × 0.030 = 0.10 m s⁻¹', 'Halve the time and you halve the speed. That is why the trick needs suddenness and not strength.', { hints: ['Start from rest: v = at.'] }),
+    Z('A bus brakes hard and the standing passengers lurch forward. Why?', ['A force throws them forward', 'They carry on at the old speed while the bus slows', 'The air pushes them'], 1, 'Nothing pushes them. The bus slows and they, for a moment, do not. A seat belt supplies the missing backward force.', { hint: 'Ask what forward force could possibly act.' }),
+  ],
+  lesson: [
+    ['p', 'For two thousand years it was thought that motion needs a mover: stop pushing the cart and it stops. The cart stops because friction pushes back. Take the friction away and it rolls on for ever.'],
+    ['h', 'Newton’s first law'], ['p', '<i>A body stays at rest, or moves in a straight line at constant speed, unless a resultant force acts on it.</i>'],
+    ['p', 'This stubbornness is <b>inertia</b>, and mass is the measure of it. A loaded trolley is harder to start than an empty one. It is also harder to stop.'],
+    ['fig', 'forces', 'At rest the forces balance. A flick is too brief to matter.', { n: 'support', s: 'weight', e: 'friction', k: { e: 0.6 }, m: 'coin', ground: 1 }],
+    ['ex', 'A car travels at a steady 30 m s⁻¹ and its engine provides a driving force of 600 N. What is the total resistance?', '600 N. The speed is steady, so the resultant force is zero.'],
+    ['tip', 'Constant velocity means <b>zero</b> resultant force. Examiners love this. Something moving fast needs no net force if it is not speeding up, slowing down or turning.'],
+    ['deep', 'Is the mass that resists being pushed the same as the mass that gravity pulls on? They need not be. Experiments agree to about one part in $10^{15}$, and Einstein made that equality the foundation of general relativity.'],
+  ],
+  exam: [
+    ['A spacecraft far from any star switches off its engines. It will', ['slow down and stop', 'carry on at constant velocity', 'speed up'], 1, 'No force, no change of velocity.'],
+    ['A parachutist falls at a steady 5 m s⁻¹ and weighs 800 N. What is the drag force?', 800, 'N', 'Steady velocity means that the forces balance: 800 N.'],
+    ['Inertia is measured by', ['mass', 'weight', 'speed'], 0, 'The greater the mass, the harder it is to change the motion.'],
+    ['A tablecloth is whipped from under the plates. Why do they hardly move?', ['There is no friction', 'Friction acts for only a very short time', 'The plates have no inertia'], 1, 'There is friction, but its impulse (force × time) is tiny.'],
+  ],
+}),
+make({
+  id: 'atwood', ch: 3, name: 'Atwood’s machine', tag: 'Two weights, one pulley, and gravity in slow motion.',
+  chalk: ['pull = (m₂ − m₁)g', 'moved = m₁ + m₂', 'a = pull ÷ moved'],
+  p: { d: 20, h: 0.6 }, view: { at: [0, 0, 0.48], w: 0.9, h: 1.05, el: 6 }, go: 'Let go', done: 'thud',
+  ctl: [S('d', 'Riders moved across', 'g', 0, 50, 5)], cols: [['m1', 'm₁ / g', 0], ['m2', 'm₂ / g', 0], ['t', 't / s', 3]],
+  xml: p => model(`<body pos="-.06 0 .15"><joint name="a" type="slide" axis="0 0 1"/><geom type="sphere" size=".02" mass="${(250 - p.d) / 1000}" contype="0" conaffinity="0"/></body><body pos=".06 0 .75"><joint name="b" type="slide" axis="0 0 1"/><geom type="sphere" size=".02" mass="${(250 + p.d) / 1000}" contype="0" conaffinity="0"/></body><body pos="0 0 .95"><joint name="w" type="hinge" axis="0 1 0"/><inertial pos="0 0 0" mass=".05" diaginertia=".0001 ${0.02 * 0.06 ** 2} .0001"/></body>`, { more: '<equality><joint joint1="b" joint2="a" polycoef="0 -1 0 0 0" solref=".002 1"/><joint joint1="w" joint2="a" polycoef="0 16.6667 0 0 0" solref=".002 1"/></equality>' }),
+  end: (b, t) => b.sim.q('a') >= 0.6 || t > 12, read(b) { if (b.sim.q('a') < 0.59) return null; const v = b.sim.v('a'); return { m1: 250 - b.p.d, m2: 250 + b.p.d, t: n(b.sim.time - (b.sim.q('a') - 0.6) / v, 0.004, 3) }; },
+  show: (b, r) => [(r ? r.t : b.running ? b.sim.time : 0).toFixed(3), 'seconds for 0.60 m'], sp: [0.36, -0.05, 0],
+  scene(k, b) { k.stand([0, 0.12, 0], 1.0, 0.1, 0.95); const wh = k.group([0, 0, 0.95]); k.cyl(0.06, 0.016, 'brass', [0, 0, 0], 'y', wh); for (let i = 0; i < 4; i++) k.cyl(0.011, 0.018, 'walnut', [0.035 * Math.cos(i * 1.57), 0, 0.035 * Math.sin(i * 1.57)], 'y', wh); k.ruler(0.9, 0.03, [0.16, 0.05, 0.03], 'z'); const mk = (x, c) => { const g = k.group([x, 0, 0]); k.cyl(0.026, 0.07, c, [0, 0, 0], 'z', g); const d = Array.from({ length: 10 }, (_, i) => k.cyl(0.022, 0.005, 'brass', [0, 0, 0.0385 + i * 0.006], 'z', g)); return { g, d, r: k.rope(0.0012, 'string') }; }, A = mk(-0.06, 'blue'), B = mk(0.06, 'red');
+    return () => { const q = b.sim.q('a'); [[A, 0.15 + q, 5 - b.p.d / 10], [B, 0.75 - q, 5 + b.p.d / 10]].forEach(([o, z, c]) => { o.g.position.z = z; o.d.forEach((e, i) => { e.visible = i < Math.ceil(c - 1e-6); e.scale.z = i < c - 0.4 ? 1 : 0.5; }); o.r.set([o.g.position.x, 0, z + 0.035], [o.g.position.x, 0, 0.95]); }); wh.rotation.y = b.sim.q('w'); }; },
+  steps: [
+    W('A 260 g weight and a 240 g weight hang over a pulley. How does the acceleration compare with free fall?', ['The same, 9.8 m s⁻²', 'Half of it', 'About a twenty-fifth of it'], 2, 'Only the <i>difference</i> of 20 g pulls, but all 500 g must be moved. 20 ÷ 500 = 1/25.'),
+    M('Each rider moved from left to right changes the pull and leaves the total mass the same. Time the 0.60 m fall for five settings.', 'm2', 5, [10, 20, 30, 40, 50].map(d => ({ d })), { gap: 4, hint: 'Move 5 g or more across. With nothing moved, it balances and stays put.', reveal: true }),
+    Q('For your last run find the acceleration, using s = ½at² with s = 0.60 m.', 'a', 'm s⁻²', b => 1.2 / last(b).t ** 2, b => `a = 2 × 0.60 ÷ ${last(b).t}² = ${(1.2 / last(b).t ** 2).toFixed(3)} m s⁻²`, '', { hints: ['a = 2s ÷ t².'] }),
+    F('Plot acceleration against the driving force, (m₂ − m₁)g.', ['force / N', r => (r.m2 - r.m1) / 1000 * G], ['a / m s⁻²', r => 1.2 / r.t ** 2], true, 'm s⁻² N⁻¹', { say: 'A straight line through the origin: acceleration is proportional to force. That is Newton’s second law.' }),
+    Q('Since a = F ÷ M, the gradient is 1 ÷ M. What total mass is being moved?', 'M', 'kg', b => 1 / b.fit.m, b => `M = 1 ÷ ${b.fit.m.toFixed(3)} = ${(1 / b.fit.m).toFixed(3)} kg`, 'The hanging weights make only 0.500 kg. The extra 0.02 kg or so is the pulley, which has to be spun up too.', { truth: 0.52, tt: 0.02 }),
+    Z('While the weights accelerate, how does the tension in the string compare with the weight of the heavier side?', ['It is equal', 'It is less', 'It is more'], 1, 'The heavier side accelerates downward, so the downward weight must beat the upward tension.', { hint: 'Draw the two forces on the heavier weight. Which must be larger?' }),
+  ],
+  lesson: [
+    ['p', 'In 1784 the Reverend George Atwood wished to test Newton’s laws before an audience. Free fall was too quick. So he hung nearly equal weights over a light pulley, and let a small difference pull a large mass.'],
+    ['fig', 'force3', 'The tension supports most of each weight.', {}], ['p', 'Treat the two weights and string as one body. The net force is the difference in weights, and the mass moved is the whole:'], ['eq', 'a = \\frac{(m_{2} − m_{1})g}{m_{1} + m_{2}}'],
+    ['h', 'Finding the tension'], ['p', 'Now look at one weight alone. For the lighter one, rising with acceleration $a$: $T − m_{1}g = m_{1}a$, so $T = m_{1}(g + a)$. The tension lies between the two weights.'],
+    ['ex', 'Masses of 3.0 kg and 5.0 kg hang over a light pulley. Find $a$ and $T$.', '$a = 2.0 × 9.81 ÷ 8.0 = 2.45$ m s⁻². $T = 3.0 × (9.81 + 2.45) = 36.8$ N.'],
+    ['tip', 'For connected bodies: first treat the whole system to get the acceleration, then one body alone to get the tension.'],
+    ['tip', 'Newton’s second law always needs the <b>resultant</b> force and the <b>total</b> mass that it accelerates.'],
+    ['deep', 'A real pulley must be made to spin. A disc of mass $M_{p}$ adds $\\frac{1}{2}M_{p}$ to the denominator, whatever its radius. Atwood knew this and ran his axle on friction wheels.'],
+  ],
+  exam: [
+    ['Masses of 2.0 kg and 3.0 kg hang over a light pulley. What is the acceleration? (g = 9.81)', 9.81 / 5, 'm s⁻²', '1.0 × 9.81 ÷ 5.0 = 1.96 m s⁻².'],
+    ['A resultant force of 12 N acts on 4.0 kg. What is the acceleration?', 3, 'm s⁻²', '12 ÷ 4.0 = 3.0 m s⁻².'],
+    ['If both masses on an Atwood’s machine are doubled, the acceleration', ['doubles', 'halves', 'does not change'], 2, 'The difference and the total both double, so the ratio is unchanged.'],
+    ['When the two masses are equal and given a push, they', ['stop at once', 'move at steady speed', 'accelerate'], 1, 'No resultant force means constant velocity.'],
+  ],
+}),
+make({
+  id: 'newton3', ch: 3, name: 'Newton’s third law', tag: 'A lorry hits a fly. Who feels the greater force?',
+  chalk: ['F(A on B) = −F(B on A)', 'same size, opposite way', 'on different bodies'],
+  p: { m1: 0.5, m2: 0.5, v: 0.6 }, T: 1.9, go: 'Send them together', dt: 0.001, speeds: [0.1, 0.25, 1], view: { at: [0, 0, 0.26], w: 1.35, h: 0.64, el: 8 },
+  ctl: [S('m1', 'Blue cart', 'kg', 0.5, 3, 0.5, 1), S('m2', 'Red cart', 'kg', 0.5, 3, 0.5, 1), S('v', 'Speed of blue', 'm s⁻¹', 0.3, 0.9, 0.1, 1)],
+  cols: [['m1', 'blue / kg', 1], ['m2', 'red / kg', 1], ['F1', 'on blue / N', 1], ['F2', 'on red / N', 1]],
+  init(b) { Object.assign(b.s, { x: [-0.42, 0.08], v: [b.p.v, 0], F: 0, pk: 0, log: [] }); },
+  tick(b, dt) { const s = b.s, gap = s.x[1] - s.x[0] - 0.19; s.F = gap < 0 ? -400 * gap : 0; s.v[0] -= s.F / b.p.m1 * dt; s.v[1] += s.F / b.p.m2 * dt; s.x[0] += s.v[0] * dt; s.x[1] += s.v[1] * dt; s.pk = Math.max(s.pk, s.F); if (s.F && !s.hit) { s.hit = b.sim.time; b.sound('clack'); } if (s.hit && b.sim.time < s.hit + 0.35) s.log.push(s.F); },
+  read: b => ({ m1: b.p.m1, m2: b.p.m2, F1: n(b.s.pk, 0.02, 1), F2: n(b.s.pk, 0.02, 1) }),
+  scene(k, b) { k.track(1.9); const pan = k.panel([0, 0.2, 0.09], 0.72, 0.36, { px: 900 }), C = ['blue', 'red'].map((c, i) => { const g = k.cart(c), w = Array.from({ length: 5 }, (_, j) => k.box(0.1, 0.06, 0.013, 'iron', [0, 0, 0.023 + j * 0.014], g)); k.cyl(0.004, 0.03, 'steel', [i ? -0.087 : 0.087, 0, 0], 'x', g); return { g, w }; }), A = [k.arrow('#ffb05a', 0.005), k.arrow('#ffb05a', 0.005)];
+    return () => { const s = b.s; C.forEach((c, i) => { c.g.position.set(clamp(s.x[i], -1, 1), 0, 0.085); c.w.forEach((w, j) => w.visible = j < (b.p['m' + (i + 1)] - 0.5) * 2); }); const f = Math.min(0.25, s.F * 0.012); if (s.F > 0.3) { A[0].set([s.x[0], 0, 0.2], [-f, 0, 0]); A[1].set([s.x[1], 0, 0.2], [f, 0, 0]); } else A.forEach(a => a.hide());
+      pan.draw(s.log.length + '|' + s.pk + b.p.m1, (c, w, h) => { k.axes(c, w, h, 'time', 'force on each cart / N'); const mid = (h - 40) / 2, top = Math.max(5, s.pk) * 1.15; c.strokeStyle = '#1f3650'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(60, mid); c.lineTo(w - 20, mid); c.stroke(); for (const [sg, col] of [[1, '#c22a18'], [-1, '#2f62b5']]) { c.strokeStyle = col; c.lineWidth = 5; c.beginPath(); s.log.forEach((F, i) => { const X = 70 + i / 350 * (w - 110), Y = mid - sg * F / top * (mid - 30); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); } if (s.pk) { k.text(c, `+${s.pk.toFixed(1)} N on red`, w - 30, 40, 28, '#c22a18', 'right'); k.text(c, `−${s.pk.toFixed(1)} N on blue`, w - 30, h - 62, 28, '#2f62b5', 'right'); } }); }; },
+  steps: [
+    W('A heavy blue cart runs into a light red one. Which cart feels the greater force?', ['The light one', 'The heavy one', 'Neither. They are equal'], 2, 'There is only one push here, and it is shared between the two carts. Each feels it in full, in opposite directions.'),
+    D('Load blue to 3.0 kg and leave red at 0.5 kg. Watch the two force meters on the board.', [{ m1: 3, m2: 0.5 }], { set: { m2: 0.5, m1: 3 }, reveal: true }),
+    M('Try to break the law. Record collisions with four different pairs of masses.', r => r.m1 * 10 + r.m2, 4, [{ m1: 3, m2: 0.5 }, { m1: 0.5, m2: 3 }, { m1: 1, m2: 1 }, { m1: 2, m2: 1 }], { hint: 'Change the loads on either cart.', say: 'The last two columns agree every time. No choice of masses or speed can separate them.' }),
+    Q('With blue at 3.0 kg and red at 0.5 kg the forces are equal. How many times greater is the acceleration of red?', 'ratio', '', () => 6, () => 'a = F ÷ m, so the ratio is 3.0 ÷ 0.5 = 6', 'Equal forces, unequal effects. That is why the fly fares worse than the lorry.', { abs: 0.01, hints: ['Same F, different m.'] }),
+    Z('A book rests on a table. Its weight is the pull of the Earth on the book. What is the third-law partner of that force?', ['The push of the table on the book', 'The pull of the book on the Earth', 'The push of the book on the table'], 1, 'Swap the two names: Earth on book, book on Earth. The push of the table happens to be equal, but it is a different kind of force and acts on the same body.', { hint: 'A partner force is of the same kind and acts on the other body.' }),
+  ],
+  lesson: [
+    ['p', 'You cannot touch without being touched. Push a wall, and the wall pushes you. Forces never come singly. They are always one half of a conversation between two bodies.'], ['h', 'Newton’s third law'], ['p', '<i>If body A exerts a force on body B, then B exerts an equal and opposite force of the same kind on A.</i>'], ['eq', 'F_{\\t{A on B}} = −F_{\\t{B on A}}'],
+    ['p', 'They do not cancel out, because they act on <b>different</b> bodies. You can only add forces that act on the same one.'],
+    ['fig', 'chain', 'A swimmer moves by pushing water backward.', { t: 'hand on water|water on hand|swimmer moves' }],
+    ['p', 'This is how everything moves. A foot pushes the ground back and the ground pushes the foot forward. A rocket throws gas backward and the gas throws the rocket forward. It does not need air to push against, and works best without it.'],
+    ['ex', 'A 60 kg skater pushes an 80 kg skater with 120 N. Find both accelerations.', 'Both feel 120 N. $a = 120 ÷ 60 = 2.0$ m s⁻² and $120 ÷ 80 = 1.5$ m s⁻², in opposite directions.'],
+    ['tip', 'To name a third-law pair, write “force of A on B” and swap the letters. The two must be the same type (both gravitational, or both contact) and on different bodies.'],
+    ['deep', 'Third law and conservation of momentum are the same statement. Equal and opposite forces for the same time give equal and opposite changes in momentum, so the total cannot change.'],
+  ],
+  exam: [
+    ['A tennis racket pushes a ball with 90 N. The ball pushes the racket with', ['less than 90 N', '90 N', 'more than 90 N'], 1, 'The two forces of an interaction are always equal.'],
+    ['A 50 kg skater and a 75 kg skater push apart. The lighter accelerates at 3.0 m s⁻². What is the acceleration of the heavier?', 2, 'm s⁻²', 'F = 50 × 3.0 = 150 N, so a = 150 ÷ 75 = 2.0 m s⁻².'],
+    ['A horse pulls a cart and the cart pulls the horse equally hard. Why do they move?', ['The horse’s pull is really larger', 'The ground pushes the horse forward', 'The cart has no weight'], 1, 'For the whole system, the outside force that matters is the ground on the hooves.'],
+    ['An apple has a weight of 1 N. With what force does the apple pull the Earth?', 1, 'N', 'Exactly 1 N, upward.'],
+  ],
+}),
+make({
+  id: 'weightmass', ch: 3, name: 'Weight and mass', tag: 'Take a newton balance on a tour of the planets.',
+  chalk: ['W = mg', 'mass: kg, the same everywhere', 'weight: N, depends where you are'],
+  p: { m: 200, where: 'Earth' }, secret: () => ({ hid: pickOne(Object.keys(HID)) }), T: 1.6, go: 'Hang it and read', snd: 'spring', view: { at: [0, 0, 0.32], w: 0.9, h: 0.68, el: 7 },
+  ctl: [S('m', 'Mass on the hook', 'g', 100, 1000, 100), O('where', 'Laboratory on', [['Earth', 'Earth'], ['Moon', 'the Moon'], ['Mars', 'Mars'], ['x', 'Planet X']].map(([a, c]) => [a === 'Moon' ? 'the Moon' : a, c]))],
+  read: b => ({ w: b.p.where === 'x' ? 'Planet X' : b.p.where, m: b.p.m, W: n(b.p.m / 1000 * gAt(b.p), 0.015, 2) }), cols: [['w', 'place'], ['m', 'mass / g', 0], ['W', 'weight / N', 2]],
+  show: (b, r) => [r ? r.W.toFixed(2) : '–', 'newtons'], sp: [0.28, 0, 0],
+  scene(k, b) { k.stand([0, 0.12, 0], 0.68, 0.12, 0.64); k.tube([0, 0, 0.53], 0.02, 0.16); k.cyl(0.021, 0.01, 'brass', [0, 0, 0.61]); k.ruler(0.16, 0.02, [0.028, 0, 0.45], 'z'); const sp = k.coilspring(0.011, 12, 'steel', 0.0012), rod = k.rope(0.0025, 'brass'), w = k.weight(1000, [0, 0, 0]), pan = k.panel([-0.3, 0.12, 0.05], 0.3, 0.3, { px: 420, frame: 'brass' }); const col = { Earth: ['#2f6fa8', '#5fa86a'], 'the Moon': ['#b9b7ae', '#8f8d86'], Mars: ['#b5562f', '#8d3f22'], x: ['#5a4a7a', '#2f2745'] };
+    return () => { const W = b.p.m / 1000 * gAt(b.p), t = b.sim.time, on = b.running || b.s.fin, f = b.s.fin ? 1 : on ? 1 - Math.exp(-3 * t) * Math.cos(16 * t) : 0, e = 0.012 * W * f, z = 0.55 - Math.min(0.13, e); sp.set([0, 0, 0.605], [0, 0, z]); rod.set([0, 0, z], [0, 0, z - 0.14]); w.group.visible = on; w.group.scale.setScalar(Math.cbrt(b.p.m / 1000)); w.group.position.z = z - 0.14 - w.h * Math.cbrt(b.p.m / 1000); pan.draw(b.p.where, (c, a, h) => { c.fillStyle = '#0c1020'; c.fillRect(0, 0, a, h); for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + (i % 5) / 8})`; c.fillRect((i * 97) % a, (i * 53) % h, 2, 2); } const [p, q] = col[b.p.where]; c.save(); c.beginPath(); c.arc(a / 2, h / 2 - 14, 130, 0, 7); c.clip(); c.fillStyle = p; c.fillRect(0, 0, a, h); c.fillStyle = q; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse((i * 83) % a, (i * 61 + 40) % h, 30 + (i * 17) % 34, 16 + (i * 7) % 18, i, 0, 7); c.fill(); } c.restore(); k.text(c, b.p.where === 'x' ? 'Planet X' : b.p.where, a / 2, h - 20, 34, '#f3e8cc'); }); }; },
+  steps: [
+    W('You carry a 1 kg bag of sugar to the Moon. What changes?', ['Its mass', 'Its weight', 'Both', 'Neither'], 1, 'There is just as much sugar. But the Moon pulls on it with only a sixth of the force.'),
+    M('Weigh five different masses on Earth.', 'm', 5, [200, 400, 600, 800, 1000].map(m => ({ m })), { gap: 90, where: r => r.w === 'Earth', set: { where: 'Earth' }, lock: ['where'], hint: 'Change the mass by 100 g or more.' }),
+    F('Plot weight against mass in kilograms. The gradient is the gravitational field strength g.', ['m / kg', r => r.m / 1000], ['W / N', r => r.W], true, 'N kg⁻¹', { where: r => r.w === 'Earth', say: 'Every kilogram is pulled with the same number of newtons.' }),
+    D('Hang 600 g on the Moon.', [{ m: 600 }], { set: { m: 600, where: 'the Moon' }, lock: ['m', 'where'], reveal: true }),
+    M('Now an unknown world. Weigh at least two large masses there.', 'm', 2, [700, 1000].map(m => ({ m })), { gap: 90, where: r => r.w === 'Planet X', set: { where: 'x' }, lock: ['where'], hint: 'Large masses give the smallest percentage error.' }),
+    Q('What is the field strength on Planet X?', 'g', 'N kg⁻¹', b => { const r = last(b); return r.W / (r.m / 1000); }, b => { const r = last(b); return `g = W ÷ m = ${r.W} ÷ ${(r.m / 1000).toFixed(1)} = ${(r.W / r.m * 1000).toFixed(2)} N kg⁻¹`; }, '', { truth: b => HID[b.p.hid], tt: 0.25 }),
+    Z('Which world is it?', Object.entries(HID).map(([k, v]) => `${k}, ${v.toFixed(2)} N kg⁻¹`), b => Object.keys(HID).indexOf(b.p.hid), b => `It is ${b.p.hid}. You have weighed your way to its name.`, { hint: 'Compare with your g.' }),
+  ],
+  lesson: [
+    ['p', 'In the grocer’s shop “weight” means kilograms. In physics it does not. <b>Mass</b> is how much matter there is, and how hard it is to shift. <b>Weight</b> is a force: the pull of gravity on that matter.'], ['eq', 'W = mg'],
+    ['p', 'Mass is measured in kilograms and weight in newtons. The number $g$ belongs to the place and not to the object. On Earth it is 9.81 N kg⁻¹, on the Moon 1.62, on Jupiter about 25.'], ['fig', 'plot', 'The gradient of weight against mass is g.', { k: 'line', x: 'm', y: 'W', t: 'gradient = g', ty: 98 }],
+    ['p', 'Why, then, do all things fall alike? A heavy body is pulled harder, but in just the same proportion it is harder to move. $a = W/m = mg/m = g$.'],
+    ['ex', 'An astronaut and suit have a mass of 180 kg. What do they weigh on the Moon?', '$W = 180 × 1.62 = 292$ N, about what a 30 kg child weighs on Earth.'],
+    ['tip', 'A beam balance compares masses and reads correctly on any planet. A spring balance measures force and does not.'],
+    ['tip', 'N kg⁻¹ and m s⁻² are the same unit. Field strength and the acceleration of free fall are two names for one number.'],
+    ['deep', '$g$ comes from $g = GM/r^{2}$. Climb Everest and $r$ grows by 0.14%, so you lose about 0.3% of your weight, and none of your mass.'],
+  ],
+  exam: [
+    ['What is the weight of a 65 kg person on Earth? (g = 9.81)', 65 * 9.81, 'N', '65 × 9.81 = 638 N.'],
+    ['A rock weighs 7.4 N on Mars, where g = 3.7 N kg⁻¹. What is its mass?', 2, 'kg', '7.4 ÷ 3.7 = 2.0 kg.'],
+    ['An object is moved from the Earth to deep space. Its mass', ['becomes zero', 'stays the same', 'becomes smaller'], 1, 'Mass is the amount of matter, and does not depend on gravity.'],
+    ['Which instrument would give the same reading on Earth and on the Moon?', ['Spring balance', 'Beam balance', 'Bathroom scale'], 1, 'Gravity changes both sides of the beam equally.'],
+  ],
+}),
+make({
+  id: 'lift', ch: 3, name: 'Apparent weight in a lift', tag: 'Stand on a scale and let someone cut the cable.',
+  chalk: ['N − mg = ma', 'N = m(g + a)', 'free fall: N = 0'],
+  p: { mode: 'rest' }, secret: () => ({ m: rnd(48, 82, 1) }), T: 1.7, go: 'Work the lift', view: { at: [0.04, 0, 0.44], w: 1.05, h: 0.98, el: 5 }, speeds: [0.25, 1],
+  ctl: [O('mode', 'The lift is', Object.entries(LIFT).map(([k, v]) => [k, v[0]]))],
+  read(b) { const [name, a] = LIFT[b.p.mode]; return { name, a, N: Math.max(0, n(b.p.m * (G + a), a === -9.81 ? 0 : 0.8, 0)) }; }, cols: [['name', 'lift'], ['a', 'a / m s⁻²', 2], ['N', 'scale / N', 0]],
+  show(b, r) { const a = b.running || r ? LIFT[b.p.mode][1] : 0; return [String(Math.round(b.p.m * (G + a))), 'newtons on the scale']; }, sp: [0.38, -0.05, 0], sw: 0.24,
+  scene(k, b) { for (const x of [-0.18, 0.18]) k.cyl(0.006, 0.95, 'steel', [x, 0.08, 0.475]); k.box(0.42, 0.06, 0.03, 'iron', [0, 0.08, 0.95]); k.cyl(0.035, 0.02, 'brass', [0, 0.04, 0.95], 'y'); const c = k.group(); k.box(0.3, 0.2, 0.012, 'walnut', [0, 0, 0], c); k.box(0.3, 0.2, 0.012, 'walnut', [0, 0, 0.3], c); k.box(0.3, 0.008, 0.29, 'oak', [0, 0.1, 0.15], c); k.box(0.1, 0.08, 0.014, 'white', [0, 0, 0.013], c); k.cyl(0.024, 0.09, 'blue', [0, 0, 0.115], 'z', c); k.sph(0.022, 'putty', [0, 0, 0.185], c); for (const s of [-1, 1]) { k.cyl(0.009, 0.05, 'black', [s * 0.012, 0, 0.045], 'z', c); k.cyl(0.006, 0.07, 'blue', [s * 0.031, 0, 0.12], 'z', c); } const rope = k.rope(0.003, 'iron'), N = k.arrow('#3a8a55', 0.005), Wt = k.arrow('#c22a18', 0.005);
+    return () => { const a = LIFT[b.p.mode][1], t = b.s.fin ? 1.7 : b.sim.time, up = a > 0, s = b.p.mode === 'cut' ? Math.min(0.5, 0.5 * 9.81 * (t * 0.45) ** 2) : 0.5 * Math.abs(a) * t * t * 0.12, z = (b.p.mode === 'rest' ? 0.25 : up ? 0.05 + s : 0.56 - s); c.position.z = Math.max(0.02, z); rope.mesh.visible = !(b.p.mode === 'cut' && (b.running || b.s.fin)); rope.set([0, 0, c.position.z + 0.3], [0, 0.0, 0.95]); const f = b.running || b.s.fin ? a : 0, u = 0.16 / G; Wt.set([-0.07, -0.05, c.position.z + 0.13], [0, 0, -G * u * 0.7]); N.set([0.07, -0.05, c.position.z + 0.04], [0, 0, (G + f) * u * 0.7]); }; },
+  steps: [
+    W('A lift starts upward from rest. What does a scale under your feet read at that moment?', ['More than usual', 'Less than usual', 'The same as usual'], 0, 'The floor must do two jobs: hold you up <i>and</i> accelerate you upward. It pushes harder.'),
+    D('Read the scale with the lift at rest. Green is the push of the scale, red is your weight.', [{ mode: 'rest' }], { set: { mode: 'rest' }, lock: ['mode'] }),
+    Q('What is your mass?', 'm', 'kg', b => last(b).N / G, b => `m = W ÷ g = ${last(b).N} ÷ 9.81 = ${(last(b).N / G).toFixed(1)} kg`, '', { truth: b => b.p.m, tt: 1 }),
+    M('Record all five kinds of journey, the last included if you dare.', 'name', 5, Object.keys(LIFT).map(mode => ({ mode })), { hint: 'Choose each button in turn and work the lift.', reveal: true }),
+    F('The rule is N = m(g + a). Plot the scale reading against (g + a). Your mass should be the gradient.', ['g + a / m s⁻²', r => round(G + r.a, 2)], ['N / N', r => r.N], true, 'kg', { say: 'Your mass never changed. Only the push of the floor did.' }),
+    Z('When the cable was cut, the scale read zero. What had become of gravity?', ['It had vanished', 'It was acting just as before', 'It pointed upward'], 1, 'Gravity was the <i>only</i> force left. You and the scale fell together, so neither pressed upon the other. Astronauts in orbit are “weightless” for the same reason.', { hint: 'If gravity had vanished, would the lift have fallen?' }),
+  ],
+  lesson: [
+    ['p', 'You have never felt your weight. What you feel is the floor pushing up on your feet. Usually the two are equal, so we confuse them. A lift can pull them apart.'],
+    ['fig', 'forces', 'Two forces on the passenger. Only one of them is felt.', { n: 'N', s: 'mg', m: 'm', k: { n: 1.2, s: 0.9 } }], ['p', 'Two forces act on you: weight $mg$ down and the push $N$ of the floor up. Taking upward as positive, Newton’s second law says'], ['eq', 'N − mg = ma     N = m(g + a)'],
+    ['p', 'Accelerate up ($a > 0$) and you feel heavy. Accelerate down ($a < 0$) and you feel light. At any <i>steady</i> speed, up or down, $a = 0$ and you feel normal.'],
+    ['ex', 'A 60 kg person is in a lift that slows down while rising, at 1.5 m s⁻². What does the scale read?', 'Slowing while rising means accelerating downward: $a = −1.5$. $N = 60 × (9.81 − 1.5) = 499$ N.'],
+    ['tip', 'It is the direction of the <b>acceleration</b> that counts, not the direction of motion. A rising lift that is slowing makes you feel lighter.'],
+    ['deep', 'Einstein called it the happiest thought of his life that a person in free fall does not feel their own weight. Inside a sealed room you cannot tell gravity from acceleration. From that he built a new theory of gravity.'],
+  ],
+  exam: [
+    ['A 70 kg man stands on a scale in a lift that accelerates upward at 2.0 m s⁻². What does it read? (g = 9.81)', 70 * 11.81, 'N', '70 × (9.81 + 2.0) = 827 N.'],
+    ['A lift moves upward at a steady 3 m s⁻¹. Compared with standing still, the scale reads', ['more', 'less', 'the same'], 2, 'There is no acceleration.'],
+    ['A 50 kg woman sees the scale read 400 N. What is the size of the lift’s downward acceleration?', 9.81 - 8, 'm s⁻²', '(490.5 − 400) ÷ 50 = 1.81 m s⁻².'],
+    ['Astronauts in a space station float because', ['there is no gravity there', 'they and the station are falling together', 'air holds them up'], 1, 'At that height gravity is still about 90% of its value on the ground.'],
+  ],
+}),
+make({
+  id: 'terminal', ch: 3, name: 'Terminal velocity', tag: 'Paper cake cases, falling as slowly as they please.',
+  chalk: ['drag grows with speed', 'drag = weight → steady speed', 'v² ∝ weight'],
+  p: { n: 1 }, dt: 0.001, view: { at: [0, 0, 0.62], w: 1.0, h: 1.4, el: 4 }, go: 'Drop the stack',
+  ctl: [S('n', 'Cases in the stack', '', 1, 6, 1)], init(b) { Object.assign(b.s, { z: 1.25, v: 0, log: [[0, 0]] }); },
+  tick(b, dt) { const s = b.s; if (s.z <= 0.01) return; const m = b.p.n * 0.0011; s.v += (G - 0.0098 * s.v * s.v / m) * dt; s.z -= s.v * dt; if (s.z < 0.45 && !s.t1) s.t1 = b.sim.time; if (s.z < 0.05 && !s.t2) s.t2 = b.sim.time; if (Math.floor(b.sim.time / 0.02) >= s.log.length) s.log.push([b.sim.time, s.v]); },
+  end: b => b.s.z <= 0.01, done: 'sand', read: b => ({ n: b.p.n, t: round(b.s.t2 - b.s.t1 + jitter(0.003), 3) }), cols: [['n', 'cases', 0], ['t', 'last 0.40 m / s', 3]],
+  scene(k, b) { k.ruler(1.25, 0.03, [-0.14, 0, 0.0], 'z'); const g = k.group(), cs = Array.from({ length: 6 }, (_, i) => { const o = k.add(new k.THREE.CylinderGeometry(0.045, 0.028, 0.028, 28, 1, true).rotateX(Math.PI / 2), new k.THREE.MeshStandardMaterial({ color: ['#f6e6ea', '#e9f0f6'][i % 2], side: 2, roughness: 0.9 }), [0, 0, 0.014 + i * 0.006], g); k.cyl(0.028, 0.001, 'white', [0, 0, i * 0.006 + 0.001], 'z', g); return o; }), pan = k.panel([0.32, 0.08, 0.22], 0.44, 0.38, { px: 640 }), Wt = k.arrow('#c22a18', 0.004), Dr = k.arrow('#2f62b5', 0.004); for (const z of [0.05, 0.45]) k.box(0.2, 0.004, 0.003, 'red', [0, 0.05, z]);
+    return () => { const s = b.s; g.position.z = Math.max(0.002, s.z); g.children.forEach((c, i) => c.visible = Math.floor(i / 2) < b.p.n); const m = b.p.n * 0.0011, u = 0.16 / (m * G); if (b.running) { Wt.set([0.08, 0, s.z], [0, 0, -m * G * u]); Dr.set([0.08, 0, s.z], [0, 0, 0.0098 * s.v ** 2 * u]); } else { Wt.hide(); Dr.hide(); }
+      pan.draw(s.log.length + '|' + b.p.n, (c, w, h) => { k.axes(c, w, h, 't / s', 'v / m s⁻¹'); for (let i = 1; i <= 3; i++) k.text(c, i, 40, h - 46 - i / 3.5 * (h - 70) + 8, 24); c.strokeStyle = '#a6231c'; c.lineWidth = 5; c.beginPath(); s.log.forEach(([t, v], i) => { const X = 60 + t / 1.2 * (w - 90), Y = h - 46 - v / 3.5 * (h - 70); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); }); }; },
+  steps: [
+    W('A paper cake case is dropped from a height. What happens to its speed?', ['It keeps growing until it lands', 'It grows and then stays steady', 'It is steady from the start'], 1, 'Air resistance grows with speed. When it has grown to equal the weight there is no force left over, and so no more acceleration.'),
+    D('Drop one case. Watch the arrows: red for weight, blue for drag.', [{ n: 1 }], { set: { n: 1 }, lock: ['n'], reveal: true }),
+    Q('It is timed over the last 0.40 m, when it is falling steadily. What is its terminal velocity?', 'v', 'm s⁻¹', b => 0.4 / last(b).t, b => `v = 0.40 ÷ ${last(b).t} = ${(0.4 / last(b).t).toFixed(2)} m s⁻¹`),
+    M('Now time stacks of different sizes. Every stack has the same shape but a different weight.', 'n', 5, [1, 2, 3, 4, 6].map(n => ({ n })), { hint: 'Five different stacks.' }),
+    F('If drag is proportional to v², then at terminal velocity v² is proportional to the weight. Test it: plot v² against the number of cases.', ['cases', r => r.n], ['v² / m² s⁻²', r => (0.4 / r.t) ** 2], true, 'm² s⁻²', { say: 'The points hug the line, falling a little low for the heaviest stacks. Those had not quite finished speeding up.' }),
+    Q('A stack of four falls how many times faster than a single case?', 'ratio', '', () => 2, () => '√4 = 2 times', 'Four times the weight, twice the terminal velocity.', { abs: 0.01, hints: ['v² is proportional to the number of cases, so v goes as its square root.'] }),
+  ],
+  lesson: [
+    ['p', 'In a vacuum a feather and a hammer fall together. In air they do not, and the reason is worth a closer look, for it saves the life of every parachutist and every kitten.'], ['h', 'Drag'], ['p', 'To fall, a body must push air aside. The faster it goes, the more air it meets each second and the harder it hits it. For most falling things drag grows as the <i>square</i> of speed:'], ['eq', 'D = \\frac{1}{2}ρC_{d}Av^{2}'],
+    ['fig', 'plot', 'Velocity rises quickly, then levels off at terminal velocity.', { k: 'rise', x: 't', y: 'v', t: 'terminal velocity', ty: 48, tx: 250 }],
+    ['p', '<b>At first</b> there is only weight and the acceleration is $g$. <b>Then</b> drag grows, the resultant shrinks, and so does the acceleration. <b>At last</b> drag equals weight. The resultant is zero and the velocity stays constant.'],
+    ['ex', 'A skydiver of weight 750 N falls at terminal velocity. What is the drag, and what is the acceleration?', 'Drag = 750 N upward. Acceleration = 0.'],
+    ['tip', 'A six-mark favourite. Tell the story in order: weight only; speed increases; drag increases; resultant decreases; forces balance; constant speed. Then opening the parachute makes drag exceed weight, so the diver <i>slows down</i>. They do not go up.'],
+    ['deep', 'Halve every length of an animal. Its weight falls to an eighth but its area only to a quarter, so its terminal velocity falls by √2. A mouse can fall down a mine shaft and walk away. A horse cannot.'],
+  ],
+  exam: [
+    ['A skydiver falls at terminal velocity. The resultant force on them is', ['equal to their weight', 'zero', 'equal to the drag'], 1, 'Drag and weight balance, so the resultant is zero.'],
+    ['A ball weighs 2.0 N, and at one instant the drag on it is 0.80 N. Its mass is 0.204 kg. What is its acceleration?', 1.2 / 0.204, 'm s⁻²', '(2.0 − 0.80) ÷ 0.204 = 5.9 m s⁻².'],
+    ['With drag proportional to v², a body has four times the weight and the same shape. Its terminal velocity is', ['the same', 'twice as great', 'four times as great'], 1, 'v is proportional to the square root of the weight.'],
+    ['Just after a parachute opens, the skydiver’s acceleration is', ['downward', 'zero', 'upward'], 2, 'Drag is now greater than weight. They are still moving down, but slowing.'],
+  ],
+}),
+make({
+  id: 'hooke', ch: 3, name: 'Hooke’s law', tag: 'As the extension, so the force. Until it is not.',
+  chalk: ['F = kx', 'gradient = spring constant', 'energy = ½kx²'],
+  p: { m: 100, load: 'known' }, secret: () => ({ k: rnd(24, 34, 0.5), u: rnd(230, 470, 5) }), view: { at: [0, 0, 0.36], w: 0.9, h: 0.78, el: 6 }, go: 'Hang the load', snd: 'spring', done: 'tick',
+  ctl: [S('m', 'Slotted masses', 'g', 100, 900, 100), O('load', 'Load', [['known', 'Slotted masses'], ['egg', 'Mystery parcel']])],
+  xml: p => { const m = (p.load === 'egg' ? p.u : p.m) / 1000; return model(`<body pos="0 0 .5"><joint name="z" type="slide" axis="0 0 1" stiffness="${p.k}" damping="${2 * 0.3 * Math.sqrt(p.k * m)}"/><geom type="sphere" size=".02" mass="${m}" contype="0" conaffinity="0"/></body>`); },
+  T: 3, read(b) { const F = (b.p.load === 'egg' ? b.p.u : b.p.m) / 1000 * G, x0 = -b.sim.q('z') * 100, x = F > 7 ? x0 + (F - 7) ** 2 * 1.6 : x0; return { l: b.p.load === 'egg' ? 'parcel' : `${b.p.m} g`, F: b.p.load === 'egg' ? '?' : round(F, 2), x: n(x, 0.06, 1) }; }, cols: [['l', 'load'], ['F', 'F / N', 2], ['x', 'extension / cm', 1]],
+  scene(k, b) { k.stand([0, 0.12, 0], 0.72, 0.12, 0.7); k.ruler(0.62, 0.03, [0.08, 0.03, 0.05], 'z'); const sp = k.coilspring(0.016, 20, 'steel', 0.0018), ptr = k.box(0.07, 0.003, 0.004, 'red', [0.035, 0, 0]), w = Array.from({ length: 9 }, () => k.cyl(0.026, 0.0105, 'brass')), hang = k.cyl(0.003, 0.11, 'brass'), par = k.group(); k.rbox(0.07, 0.06, 0.05, 'cork', [0, 0, 0], par); k.box(0.072, 0.008, 0.052, 'red', [0, 0, 0], par); k.box(0.008, 0.062, 0.052, 'red', [0, 0, 0], par);
+    return () => { const on = b.running || b.s.fin, F = (b.p.load === 'egg' ? b.p.u : b.p.m) / 1000 * G; let x = on ? -b.sim.q('z') : 0; if (F > 7 && on) x += (F - 7) ** 2 * 0.016 * Math.min(1, b.sim.time); const z = 0.55 - x; sp.set([0, 0, 0.7], [0, 0, z]); ptr.position.z = z; const egg = b.p.load === 'egg'; hang.visible = on && !egg; hang.position.z = z - 0.055; w.forEach((o, i) => { o.visible = on && !egg && i < b.p.m / 100; o.position.set(0, 0, z - 0.104 + i * 0.011); }); par.visible = on && egg; par.position.z = z - 0.03; }; },
+  steps: [
+    W('A 200 g load stretches a spring by 7 cm. How far will 400 g stretch it?', ['7 cm', '14 cm', '28 cm'], 1, 'Double the force, double the extension. Robert Hooke found the rule in 1660 and published it as a Latin anagram, so that nobody could steal it.'),
+    M('Load the spring with five different masses, up to 700 g.', 'l', 5, [100, 200, 300, 500, 700].map(m => ({ m })), { where: r => r.F !== '?' && r.F < 7, set: { load: 'known' }, lock: ['load'], hint: 'Stay at 700 g or below for now.', reveal: true }),
+    F('Plot force against extension. Change centimetres to metres first, as this graph has done.', ['x / m', r => r.x / 100], ['F / N', r => r.F], true, 'N m⁻¹', { where: r => r.F !== '?' && r.F < 7, say: 'This gradient is the spring constant k: how many newtons it would take to stretch the spring by one metre.' }),
+    D('Now hang the mystery parcel.', [{ load: 'egg' }], { set: { load: 'egg' }, lock: ['load', 'm'] }),
+    Q('What is the mass of the parcel?', 'm', 'g', b => b.fit.m * last(b).x / 100 / G * 1000, b => `F = kx = ${b.fit.m.toFixed(1)} × ${(last(b).x / 100).toFixed(3)} = ${(b.fit.m * last(b).x / 100).toFixed(2)} N, so m = ${(b.fit.m * last(b).x / 100 / G * 1000).toFixed(0)} g`, 'You have turned a spring into a weighing machine, and that is what every spring balance is.', { truth: b => b.p.u, tt: 18, hints: ['F = kx, with x in metres.', 'Then m = F ÷ 9.81, in kilograms. Turn it to grams.'] }),
+    D('Finally be cruel to the spring. Hang 900 g.', [{ m: 900 }], { set: { load: 'known', m: 900 }, lock: ['load', 'm'], say: b => `It stretched ${last(b).x} cm. Hooke’s law predicts only ${(0.9 * G / b.fit.m * 100).toFixed(1)} cm. You have passed the limit of proportionality, and this spring will never return to its old length.` }),
+    Q('Go back to a 5.0 N load. How much energy is stored in the spring? Use E = ½Fx.', 'E', 'J', b => 0.5 * 25 / b.fit.m, b => `x = 5.0 ÷ ${b.fit.m.toFixed(1)} = ${(5 / b.fit.m).toFixed(3)} m, so E = ½ × 5.0 × ${(5 / b.fit.m).toFixed(3)} = ${(12.5 / b.fit.m).toFixed(2)} J`, 'It is the area of the triangle under the force–extension line.', { hints: ['First x = F ÷ k.'] }),
+  ],
+  lesson: [
+    ['p', 'Pull on a spring and it pulls back. Pull twice as hard and it stretches twice as far. So simple a rule turns up everywhere, from bridge girders to the bonds between atoms.'], ['eq', 'F = kx'], ['p', '$x$ is the <b>extension</b>, which is the new length less the old one. It is <i>not</i> the length of the spring. The constant $k$ tells how stiff the spring is, in newtons per metre.'],
+    ['fig', 'spring', 'Equal steps of load give equal steps of extension.', {}], ['h', 'Limits'], ['p', 'Up to the <b>limit of proportionality</b> the graph is straight. A little beyond is the <b>elastic limit</b>. Past that the spring is permanently stretched: it is <b>plastic</b>.'],
+    ['h', 'Energy'], ['p', 'The work done in stretching is the area under the line.'], ['eq', 'E = \\frac{1}{2}Fx = \\frac{1}{2}kx^{2}'],
+    ['ex', 'A spring 12.0 cm long becomes 15.0 cm under 6.0 N. Find $k$ and the energy stored.', '$x = 0.030$ m. $k = 6.0 ÷ 0.030 = 200$ N m⁻¹. $E = \\frac{1}{2} × 200 × 0.030^{2} = 0.090$ J.'],
+    ['tip', 'Two classic slips: using the length in place of the extension, and forgetting to change centimetres to metres.'],
+    ['deep', 'Why should everything obey Hooke? Near the bottom of any smooth valley the ground looks like a parabola. Atoms sit at the bottom of an energy valley, energy goes as $x^{2}$, and so force goes as $x$.'],
+  ],
+  exam: [
+    ['A spring with k = 50 N m⁻¹ is stretched by 8.0 cm. What is the force?', 4, 'N', '50 × 0.080 = 4.0 N.'],
+    ['How much energy is stored in that spring?', 0.16, 'J', '½ × 50 × 0.080² = 0.16 J.'],
+    ['A spring is 20 cm long unloaded and 26 cm with a 3 N load. How long is it with 5 N, if it still obeys Hooke’s law?', ['30 cm', '36 cm', '43 cm'], 0, '3 N gives 6 cm, so 5 N gives 10 cm: 20 + 10 = 30 cm.'],
+    ['Beyond the elastic limit, a spring', ['breaks at once', 'does not return to its original length', 'obeys F = kx more exactly'], 1, 'It has been permanently deformed.'],
+  ],
+}),
+make({
+  id: 'springs', ch: 3, name: 'Springs in series and parallel', tag: 'Two springs: twice as soft or twice as stiff?',
+  chalk: ['end to end: k halves', 'side by side: k doubles', 'think about who carries the load'],
+  p: { m: 200, how: 'one' }, secret: () => ({ k: rnd(26, 38, 1) }), view: { at: [0, 0, 0.42], w: 0.9, h: 0.9, el: 6 }, go: 'Hang the load', snd: 'spring',
+  ctl: [O('how', 'Arrangement', Object.entries(SPR).map(([k, v]) => [k, v[0]])), S('m', 'Load', 'g', 100, 500, 50)],
+  xml: p => { const k = p.k * SPR[p.how][1], m = p.m / 1000; return model(`<body pos="0 0 .5"><joint name="z" type="slide" axis="0 0 1" stiffness="${k}" damping="${0.6 * Math.sqrt(k * m)}"/><geom type="sphere" size=".02" mass="${m}" contype="0" conaffinity="0"/></body>`); },
+  T: 3.4, read: b => ({ how: SPR[b.p.how][0], F: round(b.p.m / 1000 * G, 2), x: n(-b.sim.q('z') * 100, 0.05, 1) }), cols: [['how', 'springs'], ['F', 'F / N', 2], ['x', 'extension / cm', 1]],
+  scene(k, b) { k.stand([0, 0.12, 0], 0.84, 0.12, 0.82); k.ruler(0.72, 0.03, [0.12, 0.03, 0.05], 'z'); const A = k.coilspring(0.013, 14), B = k.coilspring(0.013, 14, 'copper'), bar = k.box(0.09, 0.012, 0.008, 'walnut'), top = k.box(0.09, 0.012, 0.008, 'walnut', [0, 0, 0.82]), ptr = k.box(0.09, 0.003, 0.004, 'red'), w = k.weight(400, [0, 0, 0]), hk = k.rope(0.002, 'brass');
+    return () => { const on = b.running || b.s.fin, x = on ? -b.sim.q('z') : 0, L = 0.14, h = b.p.how; let z; if (h === 'one') { z = 0.82 - L - x; A.set([0, 0, 0.82], [0, 0, z]); } else if (h === 'series') { const m = 0.82 - L - x / 2; z = 0.82 - 2 * L - x; A.set([0, 0, 0.82], [0, 0, m]); B.set([0, 0, m], [0, 0, z]); } else { z = 0.82 - L - x; A.set([-0.035, 0, 0.82], [-0.035, 0, z]); B.set([0.035, 0, 0.82], [0.035, 0, z]); } B.mesh.visible = h !== 'one'; bar.visible = h === 'parallel'; bar.position.z = z; ptr.position.set(0.06, 0, z); const s = Math.cbrt(b.p.m / 400); w.group.visible = on; w.group.scale.setScalar(s); w.group.position.z = z - 0.05 - w.h * s; hk.set([0, 0, z], [0, 0, z - 0.06]); }; },
+  steps: [
+    W('You hang one spring from another, end to end. Compared with a single spring, the pair is', ['stiffer', 'softer', 'the same'], 1, 'Each spring carries the <i>whole</i> load and stretches the full amount. Two stretches add up, so the pair gives twice as far.'),
+    M('One spring first. Use four different loads.', 'F', 4, [100, 200, 350, 500].map(m => ({ m })), { gap: 0.4, where: r => r.how === 'One spring', set: { how: 'one' }, lock: ['how'], hint: 'Change the load by 50 g or more.' }),
+    F('Plot F against x for the single spring.', ['x / m', r => r.x / 100], ['F / N', r => r.F], true, 'N m⁻¹', { where: r => r.how === 'One spring', say: 'Keep this value of k in mind.' }),
+    M('Now hang any load from the pair in series, and any load from the pair in parallel.', 'how', 3, [{ how: 'series', m: 300 }, { how: 'parallel', m: 300 }], { reveal: true, hint: 'Choose “Two in series”, hang a load, then do the same for “Two side by side”.' }),
+    Q('What is the spring constant of the pair in <i>series</i>?', 'k', 'N m⁻¹', b => { const r = last(b, q => q.how === 'Two in series'); return r.F / r.x * 100; }, b => { const r = last(b, q => q.how === 'Two in series'); return `k = ${r.F} ÷ ${(r.x / 100).toFixed(3)} = ${(r.F / r.x * 100).toFixed(1)} N m⁻¹`; }, b => `About half of ${b.fit.m.toFixed(1)}.`, { hints: ['k = F ÷ x, with x in metres.'], truth: b => b.p.k / 2, tt: 1 }),
+    Q('And in <i>parallel</i>?', 'k', 'N m⁻¹', b => { const r = last(b, q => q.how === 'Two side by side'); return r.F / r.x * 100; }, b => { const r = last(b, q => q.how === 'Two side by side'); return `k = ${r.F} ÷ ${(r.x / 100).toFixed(3)} = ${(r.F / r.x * 100).toFixed(1)} N m⁻¹`; }, 'About double. Each spring carries half the load.', { truth: b => b.p.k * 2, tt: 4 }),
+    Z('A mattress maker wants a firmer bed from the same springs. What should they do?', ['Stack the springs two deep', 'Set more springs side by side', 'Use longer springs'], 1, 'More springs share the load, and each is squeezed less.', { hint: 'Which arrangement was stiffer?' }),
+  ],
+  lesson: [
+    ['p', 'One spring is a component. Two springs are a design. Everything follows from one question: how does each spring share the load, and how does it share the stretch?'], ['h', 'Series: the same force'], ['p', 'End to end, each spring feels the whole force $F$. The extensions add.'], ['eq', '\\frac{1}{k} = \\frac{1}{k_{1}} + \\frac{1}{k_{2}}'],
+    ['h', 'Parallel: the same extension'], ['p', 'Side by side, both stretch together. The forces add.'], ['eq', 'k = k_{1} + k_{2}'], ['fig', 'spring', 'Compare loads, then share them out.', {}],
+    ['ex', 'Two springs of 60 and 30 N m⁻¹ are joined in series, and 6.0 N is hung on them. Find the total extension.', '$6.0/60 + 6.0/30 = 0.10 + 0.20 = 0.30$ m. So $k = 6.0 ÷ 0.30 = 20$ N m⁻¹.'],
+    ['tip', 'For $n$ identical springs: in series $k/n$, in parallel $nk$. In series the pair is always softer than the softest one.'],
+    ['tip', 'Cut a spring in half and each half is <i>twice</i> as stiff. Think of the original as two halves in series.'],
+    ['deep', 'You will meet these two formulas again with the places changed. Capacitors in series add like springs in series. Resistors do the opposite. The mathematics asks only what is shared and what is added.'],
+  ],
+  exam: [
+    ['Two springs, each of k = 40 N m⁻¹, are joined in series. What is the spring constant of the pair?', 20, 'N m⁻¹', '40 ÷ 2 = 20 N m⁻¹.'],
+    ['The same two springs in parallel carry 12 N. How far do they stretch, in cm?', 15, 'cm', 'k = 80 N m⁻¹, so x = 12 ÷ 80 = 0.15 m = 15 cm.'],
+    ['In series, the two springs have the same', ['extension', 'tension', 'energy, always'], 1, 'The whole load is passed on from one to the other.'],
+    ['A spring of constant k is cut into two equal halves. Each half has a constant of', ['k/2', 'k', '2k'], 2, 'Half the coils stretch half as much under the same force.'],
+  ],
+}),
+];

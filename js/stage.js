@@ -71,6 +71,7 @@ export class Stage {
       brass: M('#d9a441', 0.24, 1), copper: M('#c96f43', 0.35, 0.95), steel: M('#cfd6dc', 0.2, 1), iron: M('#3b4147', 0.5, 0.75),
       black: M('#17191b', 0.6), red: M('#b3261e', 0.42), blue: M('#1f4f86', 0.42), green: M('#2c5a45', 0.45), felt: M('#6d2130', 1), rubber: M('#1d1d1f', 0.95),
       cork: M('#d2a672', 0.95), paper: M('#efe3c4', 0.9), string: M('#e8dcc0', 0.9), putty: M('#8f9a72', 0.95), sand: M('#d8bd86', 1),
+      water: M('#6fa9bf', 0.12, 0, { transparent: true, opacity: 0.6 }), white: M('#f4f1e8', 0.6), alu: M('#b9c1c6', 0.38, 0.9), gold: M('#ffc94d', 0.2, 1), lead: M('#5d636b', 0.6, 0.5), glassy: M('#bfe3ee', 0.05, 0, { transparent: true, opacity: 0.4 }),
       ghost: new THREE.MeshBasicMaterial({ visible: false }), wall: M('#24506b', 0.95), panel: M('#3b281a', 0.6), plaster: M('#d9d2c0', 1),
       glass: new THREE.MeshPhysicalMaterial({ color: '#cfe6e0', roughness: 0.06, transmission: 0, transparent: true, opacity: 0.32 }),
     };
@@ -147,7 +148,7 @@ export class Stage {
 
   // ---- experiments ----
   clear() {
-    if (this.rig) { this.rig.traverse(o => { o.geometry?.dispose(); if (o.userData.own) { o.material.map?.dispose(); o.material.dispose(); } }); this.scene.remove(this.rig); }
+    if (this.rig) { this.rig.traverse(o => { o.geometry?.dispose(); if (o.userData.own && o.material) { o.material.map?.dispose(); o.material.dispose(); } }); this.scene.remove(this.rig); }
     this.drags = []; this.focus = null; this.rig = new THREE.Group(); this.scene.add(this.rig);
     return this.kit();
   }
@@ -159,7 +160,7 @@ export class Stage {
     const own = (map, o = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.8, ...o });
     const mark = o => (o.userData.own = true, o);
     const kit = {
-      THREE,
+      THREE, root: rig, m: mat, stage,
       group(pos = [0, 0, 0], parent = rig) { const g = new THREE.Group(); g.position.set(...pos); parent.add(g); return g; },
       box: (x, y, z, mt, pos, parent) => put(new THREE.BoxGeometry(x, y, z), mt, pos, parent),
       rbox: (x, y, z, mt, pos, parent) => put(new RoundedBoxGeometry(x, y, z, 3, Math.min(x, y, z) * 0.2), mt, pos, parent),
@@ -177,7 +178,7 @@ export class Stage {
         const o = mark(put(geo, own(t), pos, parent)); o.castShadow = false;
         const back = vertical ? kit.box(w, 0.008, len + 0.01, 'oak', [pos[0], pos[1] + 0.0045, pos[2] + len / 2], parent) : null; return o;
       },
-      plate(text, pos, w, parent = rig) { const t = canvas(128, 64, (g, W, H) => { g.fillStyle = '#f0e2bd'; g.fillRect(0, 0, W, H); g.fillStyle = '#26180c'; g.font = '700 46px "Old Standard TT",Georgia,serif'; g.textAlign = 'center'; g.fillText(text, W / 2, 48); }); const o = mark(put(new THREE.PlaneGeometry(w, w / 2).rotateX(Math.PI / 2), own(t), pos, parent)); o.castShadow = false; return o; },
+      plate(text, pos, w, parent = rig) { const t = canvas(128, 64, (g, W, H) => { g.fillStyle = '#f0e2bd'; g.fillRect(0, 0, W, H); g.fillStyle = '#26180c'; let z = 46; do g.font = `700 ${z}px "Old Standard TT",Georgia,serif`; while (g.measureText(text).width > W - 10 && (z -= 2) > 14); g.textAlign = 'center'; g.fillText(text, W / 2, 32 + z / 3); }); const o = mark(put(new THREE.PlaneGeometry(w, w / 2).rotateX(Math.PI / 2), own(t), pos, parent)); o.castShadow = false; return o; },
       // A wooden clock box with lit figures
       display(pos, w) {
         const g = kit.group(pos), h = w * 0.5; g.rotation.z = -pos[0] * 0.35;

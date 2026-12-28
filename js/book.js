@@ -1,11 +1,13 @@
 // The old physics book: sets type into pages that fit the screen, and turns them.
-import { figs } from './figs.js';
+import { figs as own } from './figs.js';
+import { figs2 } from './figs2.js';
 import { tex, rich } from './typeset.js';
 import { play } from './sound.js';
 import syllabus from './syllabus.js';
 import levels from './levels/index.js';
 import lessons from './lessons.js';
 
+const figs = { ...figs2, ...own };
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const starShape = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg>`;
 export const starRow = n => `<span class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map(i => starShape(i <= n)).join('')}</span>`;
@@ -17,7 +19,7 @@ const setters = {
   h: t => `<h3>${t}</h3>`,
   p: t => { const c = firstP ? ' class="first"' : ''; firstP = false; return `<p${c}>${rich(t)}</p>`; },
   eq: t => `<div class="eq">${tex(t)}</div>`,
-  fig: (n, cap) => `<figure>${figs[n]()}<figcaption>${cap}</figcaption></figure>`,
+  fig: (n, cap, o) => `<figure>${(o ? figs2 : figs)[n](o)}<figcaption>${cap}</figcaption></figure>`,
   ex: (q, a) => box('ex', 'Worked example', `<p>${rich(q)}</p><p>${rich(a)}</p>`),
   tip: t => box('tip', 'In the examination', `<p>${rich(t)}</p>`),
   deep: t => box('deep', 'Going deeper', `<p>${rich(t)}</p>`),
@@ -29,7 +31,7 @@ export function lessonBlocks(level) {
   const c = syllabus[level.chapter - 1][0];
   return { left: `Chapter ${level.chapter}. ${c}`, right: level.name, blocks: [
     `<div><h2>${level.name}</h2><p class="sub">${level.tagline}</p></div>`,
-    ...lessons[level.id].lesson.map(([k, ...a]) => setters[k](...a)),
+    ...(level.lesson ?? lessons[level.id].lesson).map(([k, ...a]) => setters[k](...a)),
     `<div class="finis"><p>Here the reading ends and the experiment begins.</p><button class="big" data-do="begin">Go to the bench</button></div>`] };
 }
 export function contentsBlocks(stars) {
@@ -37,10 +39,10 @@ export function contentsBlocks(stars) {
   const row = l => `<button class="ent" data-lesson="${l.id}"><span>${l.name}</span><span class="dots"></span>${starRow(stars(l.id))}</button>`;
   return { left: 'Physics Lab', right: 'Contents', blocks: [
     `<div class="title"><h2>Physics Lab</h2><p><i>A course of experiments, with the<br>reasoning behind each one</i></p>${atom}<p>Choose an experiment to begin.</p></div>`, null,
-    `<div><h2>On the bench today</h2><p class="sub">Eight experiments in mechanics, ready to perform</p></div>`, ...levels.map(row),
-    `<p style="margin-top:12px">Each experiment earns up to three stars: one for finishing it, one for careful working, and one for the examination paper.</p>`, null,
-    `<h2>The whole course</h2>`, `<p class="sub">Entries in faint ink are still being written</p>`,
-    ...syllabus.flatMap(([c, list], i) => [`<h3 class="chap">${i + 1}. ${c}</h3>`, ...list.map(e => Array.isArray(e) ? row(by[e[0]]) : `<div class="ent soon">${e}</div>`)])] };
+    `<div><h2>The chapters</h2><p class="sub">${levels.length} experiments, each worth up to three stars</p></div>`,
+    ...syllabus.map(([c, ids], i) => `<button class="ent" data-ch="${i + 1}"><span>${i + 1}. ${c}</span><span class="dots"></span><span class="tally">${ids.reduce((s, id) => s + stars(id), 0)} of ${ids.length * 3}</span></button>`),
+    `<p style="margin-top:12px">One star is for finishing the experiment, one for careful working, and one for the examination paper. Begin anywhere you like. Later chapters lean a little on earlier ones.</p>`, null,
+    ...syllabus.flatMap(([c, ids], i) => [`<h3 class="chap" id="ch${i + 1}">${i + 1}. ${c}</h3>`, ...ids.filter(id => by[id]).map(id => row(by[id]))])] };
 }
 
 export class Book {
@@ -51,7 +53,7 @@ export class Book {
       <div class="bnav"><button data-do="prev">Turn back</button><span></span><button data-do="next">Turn over</button></div>`;
     this.vol = root.querySelector('.vol'); this.L = root.querySelector('.pg.L'); this.R = root.querySelector('.pg.R');
     this.count = root.querySelector('.bnav span');
-    root.addEventListener('click', e => { const b = e.target.closest('[data-do],[data-lesson]'); if (!b) return; if (b.dataset.lesson) return on.lesson(b.dataset.lesson); const d = b.dataset.do; if (d === 'next') this.turn(1); else if (d === 'prev') this.turn(-1); else on[d]?.(); });
+    root.addEventListener('click', e => { const b = e.target.closest('[data-do],[data-lesson],[data-ch]'); if (!b) return; if (b.dataset.lesson) return on.lesson(b.dataset.lesson); if (b.dataset.ch) return this.jump(`id="ch${b.dataset.ch}"`); const d = b.dataset.do; if (d === 'next') this.turn(1); else if (d === 'prev') this.turn(-1); else on[d]?.(); });
     addEventListener('keydown', e => { if (root.hidden) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') this.turn(1); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') this.turn(-1); else if (e.key === 'Escape') on.close(); });
     let x0 = null; this.vol.addEventListener('pointerdown', e => { x0 = e.clientX; }); this.vol.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 60) this.turn(e.clientX < x0 ? 1 : -1); x0 = null; });
     let timer; new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(() => { if (!root.hidden && this.text && this.size !== this.measure()) { const f = this.pos(); this.lay(); this.at = Math.min(this.pages.length - 1, Math.round(f * this.pages.length)); this.at -= this.at % this.per; this.show(); } }, 160); }).observe(root);
@@ -59,12 +61,14 @@ export class Book {
   measure() { return `${this.vol.parentElement.clientWidth}x${this.vol.clientHeight}`; }
   pos() { return this.at / this.pages.length; }
   // open a text; cover = true plays the cover opening
-  open(text, { cover, page = 0, begin = false } = {}) {
+  open(text, { cover, page = 0, mark, begin = false } = {}) {
     this.root.hidden = false; this.text = text; this.root.querySelector('.btop .go').hidden = !begin; this.root.querySelector('[data-do=contents]').hidden = !!text.contents;
-    this.lay(); this.at = Math.min(page, this.pages.length - 1); this.at -= this.at % this.per; this.show();
+    this.lay(); this.at = Math.min(mark ? Math.max(0, this.pages.findIndex(p => p.includes(mark))) : page, this.pages.length - 1); this.at -= this.at % this.per; this.show();
     if (cover && !still) this.leaf('<div class="pg board"><b>Physics<br>Lab</b><i>a course of experiments</i></div>', this.one ? '' : this.html(this.at, 'L'), 1, () => {}); else if (!cover) play('page');
     if (cover) play('page');
   }
+  // turn straight to the page that holds a piece of text
+  jump(mark) { const i = this.pages.findIndex(p => p.includes(mark)); if (i < 0) return; this.at = i - i % this.per; play('page'); this.show(); }
   lay() {
     this.size = this.measure();
     this.one = this.vol.parentElement.clientWidth < 880; this.per = this.one ? 1 : 2; this.vol.classList.toggle('one', this.one); this.L.hidden = this.one;
