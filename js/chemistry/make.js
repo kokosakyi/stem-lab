@@ -24,13 +24,15 @@ export const Z = (t, opts, a, why, o = {}) => ({ k: 'choose', t, opts, a, why, .
 // How far a run has gone, from 0 to 1. It stays at 1 when the run is over.
 export const prog = (b, T) => b.s.fin ? 1 : b.s.t ? clamp(b.s.t / T) : 0;
 
+const closer = v => ({ ...v, w: v.w * 0.86, h: v.h * 0.86 });
+
 export function make(d) {
   const T = b => val(d.T ?? 2.5, b), write = b => { for (const r of [d.read(b)].flat()) if (r) b.record(r); };
   const finish = b => { b.s.fin = true; b.s.run = false; if (d.done) b.sound(d.done); write(b); };
   const { p, ctl, cols, ch, tag, exam, ...rest } = d;
   return {
     ...rest, chapter: ch, tagline: tag, params: p || {}, controls: ctl || [], columns: cols, exam: exam.map(q => Array.isArray(q[1]) ? { q: q[0], opts: q[1], a: q[2], why: q[3] } : { q: q[0], ans: q[1], unit: q[2], why: q[3], tol: q[4] ?? 0.025 }),
-    speeds: d.speeds ?? (d.T === 0 ? [] : [1, 4]), view: { at: [0, 0, 0.13], w: 0.85, h: 0.4, az: -5, el: 14, ...d.view },
+    speeds: d.speeds ?? (d.T === 0 ? [] : [1, 4]), view: closer({ at: [0, 0, 0.13], w: 0.85, h: 0.4, az: -5, el: 14, ...d.view }),
     ready(b) { b.s = { run: false, t: 0, fin: false }; d.init?.(b); },
     change(b, k) { if (d.change?.(b, k) !== true) b.rebuild(); },
     tick(b, dt) { d.tick?.(b, dt); if (!b.s.fin && (d.end ? d.end(b) : b.s.t >= T(b))) finish(b); },

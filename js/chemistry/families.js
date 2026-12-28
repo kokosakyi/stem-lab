@@ -18,8 +18,8 @@ export function tubes(d) {
       const bs = k.reagent([-0.24, 0.05, 0], '', '#dfe9e4'), br = k.reagent([0.22, 0.05, 0], '', '#dfe9e4'), sl = k.label('', [-0.24, 0.0175, 0.037], 0.05, 0.034), rl = k.label('', [0.22, 0.0175, 0.037], 0.05, 0.034); d.set?.(k, b);
       const paint = (t, s, r, u) => {
         const [, c0, a0 = 0.35] = d.S[s], [, rc = '#dfe9e4', ra = 0.3] = d.R[r], q = look(s, r, b), done = ramp(u, 0.35, 0.8), into = ramp(u, 0.25, 0.4), c1 = q.c?.[0] ?? c0, a1 = q.c?.[1] ?? a0, solid0 = d.S[s][3];
-        const cloud = q.ppt ? Math.sin(Math.PI * ramp(u, 0.3, 1.25)) : 0; t.set((solid0 ? 0.02 : 3) + 1.4 * into + (solid0 ? 3 * into : 0), k.mixc(k.mixc(c0, solid0 && into > 0 ? rc : c0, 1), q.ppt && cloud > 0.05 ? q.ppt : c1, q.ppt && cloud > 0.05 ? Math.max(cloud * 0.8, done * (q.c ? 0.5 : 0)) : done), Math.max(a0 + (a1 - a0) * done, cloud * 0.92));
-        t.solid.set(solid0 ? 0.5 * (1 - (q.eats ?? 0) * done) : q.ppt ? 0.75 * ramp(u, 0.45, 1) : 0, solid0 && !q.ppt ? (q.turns ? k.mixc(solid0, q.turns, done) : solid0) : q.ppt); return q;
+        const cloud = q.ppt ? Math.sin(Math.PI * ramp(u, 0.3, 1.25)) : 0; t.set((solid0 ? 0.02 : 7) + 3 * into + (solid0 ? 7 * into : 0), k.mixc(k.mixc(c0, solid0 && into > 0 ? rc : c0, 1), q.ppt && cloud > 0.05 ? q.ppt : c1, q.ppt && cloud > 0.05 ? Math.max(cloud * 0.8, done * (q.c ? 0.5 : 0)) : done), Math.max(a0 + (a1 - a0) * done, cloud * 0.92));
+        t.solid.set(solid0 ? 0.8 * (1 - (q.eats ?? 0) * done) : q.ppt ? 1.7 * ramp(u, 0.45, 1) : 0, solid0 && !q.ppt ? (q.turns ? k.mixc(solid0, q.turns, done) : solid0) : q.ppt); return q;
       };
       let time = 0;
       return (u, dt, s) => {
