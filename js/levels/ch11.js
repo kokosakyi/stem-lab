@@ -48,7 +48,7 @@ make({
     const y0 = 0.02; k.box(0.5, 0.004, 0.05, k.paint('#cfe3ea', { metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.65 }), [-0.2, y0, 0.037]); k.box(0.52, 0.02, 0.012, 'walnut', [-0.2, y0, 0.006]);
     k.ruler(0.4, 0.024, [0.08, y0 - 0.4, 0.01], 'x').rotation.z = Math.PI / 2; k.ruler(0.4, 0.024, [0.08, y0, 0.01], 'x').rotation.z = Math.PI / 2;
     const pin = c => { const g = k.group(); k.cyl(0.003, 0.09, 'steel', [0, 0, 0.045], 'z', g); k.sph(0.009, c, [0, 0, 0.09], g); k.cyl(0.014, 0.008, 'cork', [0, 0, 0.004], 'z', g); return g; };
-    const o = pin('red'), s = pin('blue'), im = pin(k.paint('#d86a5a', { transparent: true, opacity: 0.35 })), pan = k.panel([0.42, 0.28, 0.02], 0.44, 0.28, { px: 620 }), eye = k.sph(0.014, 'white', [-0.4, -0.38, 0.05]), pu = k.sph(0.007, 'black', [-0.4, -0.368, 0.053]);
+    const o = pin('red'), s = pin('blue'), im = pin(k.paint('#d86a5a', { transparent: true, opacity: 0.35 })), pan = k.panel([0.3, 0.28, 0.02], 0.44, 0.28, { px: 620 }), eye = k.sph(0.014, 'white', [-0.4, -0.38, 0.05]), pu = k.sph(0.007, 'black', [-0.4, -0.368, 0.053]);
     const r1 = k.ray('#ffcf3a', 0.0014), r2 = k.ray('#ffcf3a', 0.0014), r3 = k.ray('#ffcf3a', 0.001); r3.alpha(0.3); let t = 0;
     return (dt = 0) => {
       t += dt; const u = b.p.u * 0.009, v = b.p.v * 0.009, q = Math.sin(t * 1.4), ex = -0.2 + q * 0.2, hx = ex + (-0.2 - ex) * (y0 + 0.38) / (y0 + u + 0.38);

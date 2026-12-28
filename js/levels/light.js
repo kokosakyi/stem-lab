@@ -53,7 +53,7 @@ export const imaging = mirror => (k, b) => {
     rays.forEach(([a, c], i) => { const hit = i ? zc - 0.03 : zo + 0.02; a.set([x0 - u, 0, zo], [x0, 0, hit]); if (!v) return c.hide(); const zi = zc - (zo - zc) * m, q = now / end; c.set([x0, 0, hit], [x0 + dir * now, side * Math.min(1, q), hit + (zi - hit) * q]); });
     const blur = v ? Math.abs(now - end) * 60 : 30;
     pan.draw([Math.round(blur * 4), b.p.u, b.p.F, !!v, !!b.s.fin].join(), (c, w, H) => {
-      c.fillStyle = '#1a1410'; c.fillRect(0, 0, w, H); const s = clamp(m || 0.8, 0.06, 2.4);
+      c.fillStyle = '#1a1410'; c.fillRect(0, 0, w, H); const s = clamp((m || 0.6) * 1.5, 0.12, 2.6);
       if (v || !b.s.fin) { c.filter = blur > 0.6 ? `blur(${Math.min(24, blur * 2)}px)` : 'none'; candle(c, w / 2, H / 2 - 55 * s, -s); c.filter = 'none'; } else k.text(c, 'no image on the screen', w / 2, H / 2, 30, '#d8c8a0');
       k.text(c, 'on the screen', w / 2, H - 14, 24, '#d8c8a0', 'center', 'italic');
     });
