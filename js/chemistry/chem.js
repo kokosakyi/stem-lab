@@ -1,7 +1,7 @@
 // The chemistry itself: constants, formulas and laws, with no drawing. The page and the tests both use it.
 export const R = 8.314, F = 96485, NA = 6.022e23, PLANCK = 6.626e-34, LIGHT = 2.998e8, KW = 1e-14;
 export const VM = 24000;                       // mL of gas per mole at room temperature and pressure
-export const AR = { H: 1.008, Li: 6.94, C: 12.011, N: 14.007, O: 15.999, Na: 22.990, Mg: 24.305, S: 32.06, Cl: 35.45, K: 39.098, Ca: 40.078, Fe: 55.845, Cu: 63.546, Zn: 65.38, Sr: 87.62, Ag: 107.868, I: 126.904, Ba: 137.327, Pb: 207.2 };
+export const AR = { H: 1.008, He: 4.003, Li: 6.94, Be: 9.012, B: 10.81, C: 12.011, N: 14.007, O: 15.999, F: 18.998, Ne: 20.180, Na: 22.990, Mg: 24.305, Al: 26.982, Si: 28.085, P: 30.974, S: 32.06, Ar: 39.948, V: 50.942, Cr: 51.996, Mn: 54.938, Co: 58.933, Ni: 58.693, Br: 79.904, Sn: 118.71, Cl: 35.45, K: 39.098, Ca: 40.078, Fe: 55.845, Cu: 63.546, Zn: 65.38, Sr: 87.62, Ag: 107.868, I: 126.904, Ba: 137.327, Pb: 207.2 };
 
 export function molar(formula) {
   let i = 0;

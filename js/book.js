@@ -18,6 +18,7 @@ const setters = figure => ({
   ex: (q, a) => box('ex', 'Worked example', `<p>${rich(q)}</p><p>${rich(a)}</p>`),
   tip: t => box('tip', 'In the examination', `<p>${rich(t)}</p>`),
   deep: t => box('deep', 'Going deeper', `<p>${rich(t)}</p>`),
+  tab: (head, rows) => `<table class="tb"><thead><tr>${head.map(c => `<th>${rich(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
   html: t => t,
 });
 

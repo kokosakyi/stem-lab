@@ -152,7 +152,7 @@ export class Lab {
     this.bar.innerHTML = L.controls.filter(c => !c.when || c.when(b)).map(c => c.opts
       ? `<div class="ctl ${locked(c.id) ? 'off' : ''}" style="min-width:0"><span>${c.label}</span><div class="seg">${val(c.opts, b).map(([v, t], i) => `<button data-c="${c.id}" data-o="${i}" ${locked(c.id) ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>`
       : `<div class="ctl ${locked(c.id) ? 'off' : ''}"><span><label for="c-${c.id}">${c.label}</label><output id="o-${c.id}"></output></span><div class="sl"><button data-n="${c.id}" data-d="-1" ${locked(c.id) ? 'disabled' : ''} aria-label="Less">−</button><input type="range" id="c-${c.id}" ${locked(c.id) ? 'disabled' : ''} min="${c.min}" max="${val(c.max, b)}" step="${c.step}"><button data-n="${c.id}" data-d="1" ${locked(c.id) ? 'disabled' : ''} aria-label="More">+</button></div></div>`).join('')
-      + `<div class="ctl" style="min-width:0"><span>Film speed</span><div class="seg">${(L.speeds ?? [1, 3]).map(v => `<button data-v="${v}">${v}×</button>`).join('')}</div></div>`
+      + (L.speeds && L.speeds.length < 2 ? '' : `<div class="ctl" style="min-width:0"><span>Film speed</span><div class="seg">${(L.speeds ?? [1, 3]).map(v => `<button data-v="${v}">${v}×</button>`).join('')}</div></div>`)
       + '<div class="acts"></div>';
     this.actKey = null; this.acts();
     const find = id => L.controls.find(c => c.id === id);

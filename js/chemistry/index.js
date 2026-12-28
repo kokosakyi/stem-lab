@@ -2,15 +2,17 @@
 import * as THREE from 'three';
 import { V, calm } from '../stage.js';
 import { glassware } from './glass.js';
+import { rigs } from './rigs.js';
 import { Lab } from './lab.js';
 import { figs } from './figs.js';
+import { figs2 } from './figs2.js';
 import levels from './levels/index.js';
 import lessons from './lessons.js';
 import syllabus from './syllabus.js';
 
 const theme = {
   title: 'Chemistry Lab', back: '#14261f', wall: '#2c5f4a', cloth: '#1c4b3a', eye: 0.5, shadow: { left: -1.25, right: 1.25, top: 1.15, bottom: -1.0 },
-  kit: (kit, m) => Object.assign(kit, glassware(kit, m)),
+  kit(k, m) { Object.assign(k, glassware(k, m)); return Object.assign(k, rigs(k)); },
   shelf({ add, books, flask, m, X, W }) {
     const jar = (x, z, r, h, c) => { add(new THREE.CylinderGeometry(r, r, h, 24).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, roughness: 0.18 }), x, W - 0.15, z + h / 2, true); add(new THREE.CylinderGeometry(r * 0.45, r * 0.6, h * 0.22, 20).rotateX(Math.PI / 2), m.black, x, W - 0.15, z + h * 1.1); const l = add(new THREE.PlaneGeometry(r * 1.1, h * 0.42).rotateX(Math.PI / 2), m.paper, x, W - 0.151 - r, z + h * 0.45); l.castShadow = false; };
     books(0.42, 0.52);
@@ -39,5 +41,5 @@ export default {
   id: 'chemistry', key: 'chemistry-lab-v1', title: 'Chemistry Lab', subject: 'chemistry', theme, Lab, levels, lessons, syllabus,
   lede: 'Read the page, light the burner, take the readings. Every experiment ends with the exam questions it prepares you for.',
   emblem: '<svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M-12 -52h24M-9 -52v34L-40 38q-5 12 8 12h64q13 0 8 -12L9 -18v-34M-26 14h52"/><circle cx="-10" cy="32" r="5"/><circle cx="8" cy="26" r="3.5"/><circle cx="14" cy="39" r="4"/></svg>',
-  figure: (n, o) => figs[n](o),
+  figure: (n, o) => (o ? figs2 : { ...figs2, ...figs })[n](o),
 };
