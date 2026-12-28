@@ -16,5 +16,5 @@ export default [
   ['Magnetism', ['magfield', 'wirefield', 'solenoid', 'electromagnet', 'earthfield', 'motorforce', 'dcmotor', 'faraday', 'lenz', 'generator', 'transformer', 'em']],
   ['Atomic and nuclear physics', ['photoelectric', 'ledplanck', 'spectra', 'balmer', 'flame', 'rutherford', 'millikan', 'dice', 'halflife', 'abg', 'gammaisl', 'background', 'cloud', 'ediffraction']],
   ['Astronomy and Earth', ['eratosthenes', 'parallax', 'sundiameter', 'solarconstant', 'hubble', 'starspectra', 'craters']],
-  ['Design projects', ['bridge', 'mousetrap', 'waterrocket', 'trebuchet', 'turbine', 'coaster', 'goldberg']],
+  ['Design projects', ['bridgebuild', 'mousetrap', 'waterrocket', 'trebuchet', 'turbine', 'coaster', 'goldberg']],
 ];
