@@ -11,6 +11,8 @@ const bank = {
   clack: v => { tone(1250, 0.07, 0.35 * v, 'triangle', 800); hiss(0.03, 0.4 * v, 3000, 1500); }, splat: v => { tone(180, 0.12, 0.4 * v, 'sine', 70); hiss(0.1, 0.5 * v, 500, 160); }, slide: v => hiss(0.5, 0.45 * v, 420, 900, 1.4),
   pencil: () => { for (let i = 0; i < 4; i++) hiss(0.07, 0.22, 3200, 4600, 1.5, i * 0.085); }, chime: v => { tone(784, 0.7, 0.18 * v); tone(1175, 0.8, 0.12 * v, 'sine', 1175, 0.08); },
   right: () => [523, 659, 784].forEach((f, i) => tone(f, 0.4, 0.16, 'triangle', f, i * 0.08)), wrong: () => { tone(220, 0.16, 0.2, 'triangle', 196); tone(175, 0.24, 0.2, 'triangle', 150, 0.14); },
+  // notes({ f: [hertz…], a: [loudness…], t: seconds, to: end pitch, type })
+  notes: ({ f, a = [], t = 1.2, to, type = 'sine' }) => f.forEach((q, i) => tone(q, t, 0.16 * (a[i] ?? 1), type, to ?? q)),
   fanfare: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.8, 0.17, 'triangle', f, i * 0.12)), stamp: () => { tone(110, 0.2, 0.7, 'sine', 45); hiss(0.05, 0.5, 900, 200); },
 };
 export const play = (name, vol = 1) => { if (muted) return; try { bank[name]?.(vol); } catch { /* sound is optional */ } };
