@@ -10,6 +10,11 @@ export function parts(k) {
   const X = {
     mat, lit, span, add,
     colour(o, c) { if (!o.userData.own) { o.material = o.material.clone(); o.userData.own = 1; } const m = o.material; m.color.set(c); if (m.emissive && m.emissiveIntensity > 0.02) m.emissive.set(c); },
+    // a soft glow. Set .material.color and .material.opacity, or scale the group
+    halo(pos, r, color = '#ffffff', opacity = 0, parent) {
+      const { t, g: c } = texture(64, 64), q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.35, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.clearRect(0, 0, 64, 64); c.fillStyle = q; c.fillRect(0, 0, 64, 64);
+      const g = k.group(pos, parent), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color, opacity, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(r * 2.6); own(sp); g.add(sp); g.material = sp.material; return g;
+    },
     // any colour in place of a named material
     paint: (c, o) => mat(c, o),
     // moving-coil meter; set() swings the needle

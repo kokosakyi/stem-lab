@@ -29,8 +29,8 @@ export const leads = (k, a, b, p, q) => { k.wire([a, [(a[0] + p[0]) / 2, (a[1] +
 // a filament bulb in a holder; set(0..1.4)
 export function bulb(k, pos, name) {
   const g = k.group(pos); k.box(0.07, 0.05, 0.012, 'walnut', [0, 0, 0.006], g); k.cyl(0.013, 0.022, 'brass', [0, 0, 0.022], 'z', g); if (name) k.plate(name, [0, -0.0255, 0.007], 0.045, g);
-  const gl = k.sph(0.024, k.paint('#fff4d0', { transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false }), [0, 0, 0.054], g), fil = k.sph(0.007, k.lit('#ffb84a', 1), [0, 0, 0.052], g), halo = k.sph(0.05, k.paint('#ffcf6a', { transparent: true, opacity: 0.2, depthWrite: false, emissive: '#ffcf6a', emissiveIntensity: 1 }), [0, 0, 0.054], g); let at = 0;
-  return { group: g, set(v) { at += (v - at) * 0.2; const u = Math.max(0, at); fil.material.emissiveIntensity = 0.05 + u * 4; fil.material.color.setRGB(1, 0.5 + 0.4 * Math.min(1, u), 0.2 + 0.5 * Math.min(1, u)); halo.visible = u > 0.04; halo.material.opacity = Math.min(0.32, u * 0.24); halo.scale.setScalar(0.7 + 0.5 * Math.min(1.4, u)); gl.material.opacity = 0.3 + 0.35 * Math.min(1, u); } };
+  const gl = k.sph(0.024, k.paint('#fff4d0', { transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false }), [0, 0, 0.054], g), fil = k.sph(0.007, k.lit('#ffb84a', 1), [0, 0, 0.052], g), halo = k.halo([0, 0, 0.054], 0.06, '#ffcf6a', 0, g); let at = 0;
+  return { group: g, set(v) { at += (v - at) * 0.2; const u = Math.max(0, at); fil.material.emissiveIntensity = 0.05 + u * 4; fil.material.color.setRGB(1, 0.5 + 0.4 * Math.min(1, u), 0.2 + 0.5 * Math.min(1, u)); halo.visible = u > 0.04; halo.material.opacity = Math.min(0.9, u * 0.7); halo.scale.setScalar(0.7 + 0.5 * Math.min(1.4, u)); gl.material.opacity = 0.3 + 0.35 * Math.min(1, u); } };
 }
 // the common arrangement: supply and ammeter at the back, voltmeter in the middle, the thing under test in front
 export function testbed(k, am, vm, o = {}) {
