@@ -67,7 +67,7 @@ make({
     P('Plot the <b>rate</b> against the temperature.', ['T / °C', r => r.T], ['1000 ÷ t', r => r.r], ['A straight line', 'It climbs ever more steeply', 'It levels off'], 1, 'It nearly doubles with each step of ten degrees.'),
     Q('By what factor did the rate grow from 20 °C to 30 °C?', 'factor', '', b => at(b, 30).r / at(b, 20).r, b => `${at(b, 30).r.toFixed(2)} ÷ ${at(b, 20).r.toFixed(2)} = ${(at(b, 30).r / at(b, 20).r).toFixed(2)}`, '', { tol: 0.02, need: b => at(b, 20) && at(b, 30), needText: 'You need readings at 20 °C and at 30 °C.' }),
     Z('From 20 to 30 °C the molecules move only 2% faster. Why is the reaction so much faster?', ['They become smaller', 'Many more of them now have the energy that is needed', 'The water becomes thinner'], 1, 'Only the few fastest can react. A small shift of the whole crowd doubles the number of those few.', { hint: '2% more collisions cannot double the rate. What else changed?' }),
-    X('Find the temperature at which the cross vanishes in <b>between 28 and 34 s</b>.', [{ T: 45 }], r => r.t >= 28 && r.t <= 34, r => `${r.t} s. ${r.t > 34 ? 'Warmer' : 'Cooler'}.`, 'You read it from your curve.', { set: { T: 20 } }),
+    X('Find the temperature at which the cross vanishes in <b>between 27 and 34 s</b>.', [{ T: 45 }], r => r.t >= 27 && r.t <= 34, r => `${r.t} s. ${r.t > 34 ? 'Warmer' : 'Cooler'}.`, 'You read it from your curve.', { set: { T: 20 } }),
   ],
   lesson: [
     ['p', 'Milk stands a day in summer and a week in the refrigerator. The bacteria that sour it run on chemistry, and chemistry is slow in the cold.'],
