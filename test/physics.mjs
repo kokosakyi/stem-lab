@@ -1,9 +1,9 @@
 // Runs every experiment on the real engine, without graphics, and compares it with theory.
 import load from '../lib/mujoco.js';
-import { Bench, lineFit, G, rad } from '../js/bench.js';
-import levels from '../js/levels/index.js';
-import { SURFACES } from '../js/levels/friction.js';
-import { WORLDS } from '../js/levels/pendulum.js';
+import { Bench, lineFit, G, rad } from '../js/physics/bench.js';
+import levels from '../js/physics/levels/index.js';
+import { SURFACES } from '../js/physics/levels/friction.js';
+import { WORLDS } from '../js/physics/levels/pendulum.js';
 const mj = await load();
 const L = Object.fromEntries(levels.map(l => [l.id, l]));
 let bad = 0;

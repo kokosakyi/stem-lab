@@ -1,53 +1,48 @@
-// The old physics book: sets type into pages that fit the screen, and turns them.
-import { figs as own } from './figs.js';
-import { figs2 } from './figs2.js';
-import { tex, rich } from './typeset.js';
+// The old laboratory books: sets type into pages that fit the screen, and turns them.
+import { tex, chem, rich } from './typeset.js';
 import { play } from './sound.js';
-import syllabus from './syllabus.js';
-import levels from './levels/index.js';
-import lessons from './lessons.js';
 
-const figs = { ...figs2, ...own };
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const starShape = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg>`;
 export const starRow = n => `<span class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map(i => starShape(i <= n)).join('')}</span>`;
-const atom = '<svg viewBox="-60 -60 120 120" aria-hidden="true"><ellipse rx="54" ry="19"/><ellipse rx="54" ry="19" transform="rotate(60)"/><ellipse rx="54" ry="19" transform="rotate(120)"/><circle r="6" fill="#2a1a0e"/></svg>';
 
 const box = (c, k, h) => `<div class="${c}"><b class="k">${k}</b>${h}</div>`;
 let firstP;
-const setters = {
-  h: t => `<h3>${t}</h3>`,
+const setters = figure => ({
+  h: t => `<h3>${rich(t)}</h3>`,
   p: t => { const c = firstP ? ' class="first"' : ''; firstP = false; return `<p${c}>${rich(t)}</p>`; },
   eq: t => `<div class="eq">${tex(t)}</div>`,
-  fig: (n, cap, o) => `<figure>${(o ? figs2 : figs)[n](o)}<figcaption>${cap}</figcaption></figure>`,
+  rx: t => `<div class="eq">${chem(t)}</div>`,
+  safe: t => box('safe', 'At a real bench', `<p>${rich(t)}</p>`),
+  fig: (n, cap, o) => `<figure>${figure(n, o)}<figcaption>${rich(cap)}</figcaption></figure>`,
   ex: (q, a) => box('ex', 'Worked example', `<p>${rich(q)}</p><p>${rich(a)}</p>`),
   tip: t => box('tip', 'In the examination', `<p>${rich(t)}</p>`),
   deep: t => box('deep', 'Going deeper', `<p>${rich(t)}</p>`),
   html: t => t,
-};
+});
 
-export function lessonBlocks(level) {
-  firstP = true;
-  const c = syllabus[level.chapter - 1][0];
-  return { left: `Chapter ${level.chapter}. ${c}`, right: level.name, blocks: [
+// A room R brings its own title, emblem, figures, syllabus, levels and lessons
+export function lessonBlocks(R, level) {
+  firstP = true; const set = setters(R.figure);
+  return { left: `Chapter ${level.chapter}. ${R.syllabus[level.chapter - 1][0]}`, right: level.name, blocks: [
     `<div><h2>${level.name}</h2><p class="sub">${level.tagline}</p></div>`,
-    ...(level.lesson ?? lessons[level.id].lesson).map(([k, ...a]) => setters[k](...a)),
+    ...(level.lesson ?? R.lessons[level.id].lesson).map(([k, ...a]) => set[k](...a)),
     `<div class="finis"><p>Here the reading ends and the experiment begins.</p><button class="big" data-do="begin">Go to the bench</button></div>`] };
 }
-export function contentsBlocks(stars) {
-  const by = Object.fromEntries(levels.map(l => [l.id, l]));
+export function contentsBlocks(R, stars) {
+  const by = Object.fromEntries(R.levels.map(l => [l.id, l]));
   const row = l => `<button class="ent" data-lesson="${l.id}"><span>${l.name}</span><span class="dots"></span>${starRow(stars(l.id))}</button>`;
-  return { left: 'Physics Lab', right: 'Contents', blocks: [
-    `<div class="title"><h2>Physics Lab</h2><p><i>A course of experiments, with the<br>reasoning behind each one</i></p>${atom}<p>Choose an experiment to begin.</p></div>`, null,
-    `<div><h2>The chapters</h2><p class="sub">${levels.length} experiments, each worth up to three stars</p></div>`,
-    ...syllabus.map(([c, ids], i) => `<button class="ent" data-ch="${i + 1}"><span>${i + 1}. ${c}</span><span class="dots"></span><span class="tally">${ids.reduce((s, id) => s + stars(id), 0)} of ${ids.length * 3}</span></button>`),
+  return { left: R.title, right: 'Contents', blocks: [
+    `<div class="title"><h2>${R.title}</h2><p><i>A course of experiments, with the<br>reasoning behind each one</i></p>${R.emblem}<p>Choose an experiment to begin.</p></div>`, null,
+    `<div><h2>The chapters</h2><p class="sub">${R.levels.length} experiments, each worth up to three stars</p></div>`,
+    ...R.syllabus.map(([c, ids], i) => `<button class="ent" data-ch="${i + 1}"><span>${i + 1}. ${c}</span><span class="dots"></span><span class="tally">${ids.reduce((s, id) => s + stars(id), 0)} of ${ids.length * 3}</span></button>`),
     `<p style="margin-top:12px">One star is for finishing the experiment, one for careful working, and one for the examination paper. Begin anywhere you like. Later chapters lean a little on earlier ones.</p>`, null,
-    ...syllabus.flatMap(([c, ids], i) => [`<h3 class="chap" id="ch${i + 1}">${i + 1}. ${c}</h3>`, ...ids.filter(id => by[id]).map(id => row(by[id]))])] };
+    ...R.syllabus.flatMap(([c, ids], i) => [`<h3 class="chap" id="ch${i + 1}">${i + 1}. ${c}</h3>`, ...ids.filter(id => by[id]).map(id => row(by[id]))])] };
 }
 
 export class Book {
-  constructor(root, on) {
-    this.root = root; this.on = on; this.at = 0;
+  constructor(root, title, on) {
+    this.root = root; this.title = title; this.on = on; this.at = 0;
     root.innerHTML = `<div class="btop"><button data-do="contents">Contents</button><button data-do="begin" class="go">Go to the bench</button><button data-do="close">Close the book</button></div>
       <div class="vol"><div class="cover"></div><div class="edge"></div><div class="pg L"></div><div class="pg R"></div></div>
       <div class="bnav"><button data-do="prev">Turn back</button><span></span><button data-do="next">Turn over</button></div>`;
@@ -64,7 +59,7 @@ export class Book {
   open(text, { cover, page = 0, mark, begin = false } = {}) {
     this.root.hidden = false; this.text = text; this.root.querySelector('.btop .go').hidden = !begin; this.root.querySelector('[data-do=contents]').hidden = !!text.contents;
     this.lay(); this.at = Math.min(mark ? Math.max(0, this.pages.findIndex(p => p.includes(mark))) : page, this.pages.length - 1); this.at -= this.at % this.per; this.show();
-    if (cover && !still) this.leaf('<div class="pg board"><b>Physics<br>Lab</b><i>a course of experiments</i></div>', this.one ? '' : this.html(this.at, 'L'), 1, () => {}); else if (!cover) play('page');
+    if (cover && !still) this.leaf(`<div class="pg board"><b>${this.title.replace(' ', '<br>')}</b><i>a course of experiments</i></div>`, this.one ? '' : this.html(this.at, 'L'), 1, () => {}); else if (!cover) play('page');
     if (cover) play('page');
   }
   // turn straight to the page that holds a piece of text

@@ -3,7 +3,7 @@ const nice = max => { const p = 10 ** Math.floor(Math.log10(max / 5)), r = max /
 export function draw(el, { pts, x, y, line, curve, live, onLine }) {
   const W = 340, H = live ? 170 : 290, l = 46, b = H - 36, r = W - 12, t = 26;
   const top = a => { const m = Math.max(...a, 1e-6) * 1.12, s = nice(m); return [Math.ceil(m / s) * s, s]; };
-  const [X, sx] = top(pts.map(p => p[0])), [Y, sy] = top(pts.map(p => p[1])), px = v => l + v / X * (r - l), py = v => b - v / Y * (b - t);
+  const [X, sx] = top(pts.map(p => p[0])), [Y, sy] = top([...pts.map(p => p[1]), live ? 0.1 : 0]), px = v => l + v / X * (r - l), py = v => b - v / Y * (b - t);
   const f = (v, s) => v.toFixed(Math.max(0, -Math.floor(Math.log10(s) + 1e-9)));
   let s = '';
   for (let i = 0; i * sx <= X + 1e-9; i++) s += `<line class="gl" x1="${px(i * sx)}" x2="${px(i * sx)}" y1="${t}" y2="${b}"/><text x="${px(i * sx)}" y="${b + 15}" text-anchor="middle">${f(i * sx, sx)}</text>`;
