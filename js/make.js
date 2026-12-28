@@ -42,9 +42,18 @@ export function make(d) {
       if ((d.T !== undefined && t >= val(d.T, b)) || d.end?.(b, t) || t > 300) { b.s.fin = true; b.s.tf = t; if (d.done) b.sound(d.done); record(b); if (!d.on) b.running = false; }
     },
     actions: d.acts || [{ id: 'go', label: d.go || 'Take the reading', run(b) { b.sound(d.snd || 'click'); if (instant) return record(b); b.rebuild(); d.start?.(b); b.running = true; } }],
+    // `form(b)` names the shape of the apparatus. When it changes, the bench is cleared and built again.
     scene(k, b) {
-      const box = d.show && k.display(d.sp || [0.55, -0.12, 0], d.sw || 0.2), r = d.scene(k, b), up = typeof r === 'function' ? { update: r } : r;
-      return { ...up, update(dt) { up.update(dt); if (box) { const [a, s] = d.show(b, instant ? held(b) : b.s.fin ? last(b) : null); box.set(String(a), s); } } };
+      let box, up, form;
+      const build = () => { form = d.form?.(b); box = d.show && k.display(d.sp || [0.55, -0.12, 0], d.sw || 0.2); const r = d.scene(k, b); up = typeof r === 'function' ? { update: r } : r; };
+      build();
+      return {
+        reset() { up.reset?.(); }, row(r) { up.row?.(r); },
+        update(dt) {
+          if (d.form && d.form(b) !== form) { k = k.again(); build(); }
+          up.update(dt); if (box) { const [a, s] = d.show(b, instant ? held(b) : b.s.fin ? last(b) : null); box.set(String(a), s); }
+        },
+      };
     },
     exam: d.exam.map(q => Array.isArray(q[1]) ? { q: q[0], opts: q[1], a: q[2], why: q[3] } : { q: q[0], ans: q[1], unit: q[2], why: q[3], tol: q[4] ?? 0.025 }),
   };

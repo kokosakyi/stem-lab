@@ -9,6 +9,7 @@ export function parts(k) {
   const span = (o, a, b) => { const p = v3(a), q = v3(b); o.position.copy(p); o.scale.z = Math.max(1e-4, p.distanceTo(q)); o.quaternion.setFromUnitVectors(Zup, q.sub(p).normalize()); };
   const X = {
     mat, lit, span, add,
+    again: () => parts(k.stage.clear()),
     colour(o, c) { if (!o.userData.own) { o.material = o.material.clone(); o.userData.own = 1; } const m = o.material; m.color.set(c); if (m.emissive && m.emissiveIntensity > 0.02) m.emissive.set(c); },
     // a soft glow. Set .material.color and .material.opacity, or scale the group
     halo(pos, r, color = '#ffffff', opacity = 0, parent) {

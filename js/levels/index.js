@@ -27,7 +27,9 @@ import ch14b from './ch14b.js';
 import ch15 from './ch15.js';
 import ch15b from './ch15b.js';
 import ch16 from './ch16.js';
-const all = [freefall, projectile, newton2, friction, collisions, moments, rolling, pendulum, ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch11w, ch12, ch13, ch13b, ch14, ch14b, ch15, ch15b, ch16].flat();
+import ch17 from './ch17.js';
+import ch17b from './ch17b.js';
+const all = [freefall, projectile, newton2, friction, collisions, moments, rolling, pendulum, ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch11w, ch12, ch13, ch13b, ch14, ch14b, ch15, ch15b, ch16, ch17, ch17b].flat();
 const by = Object.fromEntries(all.map(l => [l.id, l]));
 // Every experiment, in the order of the book.
 export default syllabus.flatMap(c => c[1]).map(id => by[id]).filter(Boolean);
