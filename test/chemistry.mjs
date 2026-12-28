@@ -16,13 +16,13 @@ let bad = 0, played = 0;
 const ROUNDS = 4;
 for (const L of levels) {
   if (!L.exam || (only.length && !only.includes(L.id) && !only.includes(String(L.chapter)))) continue;
-  const fail = m => { bad++; console.log('FAIL', L.id.padEnd(14), m); }, clean = (s, what) => { if (/NaN|undefined|Infinity|null/.test(String(s))) fail(`${what}: ${String(s).slice(0, 140)}`); };
+  const fail = m => { bad++; console.log('FAIL', L.id.padEnd(14), m); }, clean = (s, what) => { if (/NaN(?!O)|undefined|Infinity|null/.test(String(s))) fail(`${what}: ${String(s).slice(0, 140)}`); };
   if (!syllabus[L.chapter - 1][1].includes(L.id)) fail('wrong chapter');
   L.exam.forEach((q, i) => { if (q.opts ? !(q.a >= 0 && q.a < q.opts.length) : !Number.isFinite(q.ans)) fail(`exam ${i + 1} has no valid answer`);
     if (!q.opts) { const nums = q.why.replace(/ (?=\d{3})/g, '').replace(/−/g, '-').match(/-?\d+(\.\d+)?/g)?.map(Number) || []; if (!nums.some(v => Math.abs(v - q.ans) <= Math.max(Math.abs(q.ans) * 0.03, 1e-9))) fail(`exam ${i + 1}: ${q.ans} is not in “${q.why}”`); } });
   if (L.exam.length !== 4) fail('exam must have 4 questions');
   if (L.steps.length < 4 || !L.lesson || L.lesson.length < 5) fail('too short');
-  try { const text = lessonBlocks(R, L).blocks.join(''); if (/NaN|undefined|\[\[|\]\]|\$/.test(text)) fail('lesson: ' + text.match(/.{60}(NaN|undefined|\[\[|\]\]|\$).{0,40}/)?.[0]); if (!/<figure|<table/.test(text)) fail('lesson has no figure'); } catch (e) { fail('lesson: ' + e.message); }
+  try { const text = lessonBlocks(R, L).blocks.join(''); if (/NaN(?!O)|undefined|\[\[|\]\]|\$/.test(text)) fail('lesson: ' + text.match(/.{60}(NaN|undefined|\[\[|\]\]|\$).{0,40}/)?.[0]); if (!/<figure|<table/.test(text)) fail('lesson has no figure'); } catch (e) { fail('lesson: ' + e.message); }
   const t0 = performance.now();
   for (let round = 0; round < ROUNDS; round++) {
     let b; try { b = new Bench(L); } catch (e) { fail('cannot be built: ' + e.message.slice(0, 200)); break; }
