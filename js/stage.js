@@ -1,15 +1,16 @@
-// The laboratory itself: room, light, camera, and the kit of parts experiments are built from.
+// A laboratory room: walls, light, camera, and the kit of parts experiments are built from. Both rooms share it,
+// and a theme says what makes each one its own: { title, back, wall, cloth, shadow, shelf(), cover(), props(), kit() }.
 // Everything is in metres with z upward, the same frame MuJoCo uses. z = 0 is the bench top.
 import * as THREE from 'three';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
 import { RoundedBoxGeometry } from '../lib/RoundedBoxGeometry.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FLOOR = -0.9;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function canvas(w, h, draw, srgb = true) {
+export function canvas(w, h, draw, srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
@@ -19,9 +20,9 @@ function canvas(w, h, draw, srgb = true) {
   return t;
 }
 let seed = 7;
-const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-function grain(base, dark, planks, w = 1024, h = 512) {
+export function grain(base, dark, planks, w = 1024, h = 512) {
   return canvas(w, h, g => {
     g.fillStyle = base; g.fillRect(0, 0, w, h);
     const ph = h / planks;
@@ -39,29 +40,37 @@ function grain(base, dark, planks, w = 1024, h = 512) {
   });
 }
 
+export function makeRenderer(el) {
+  const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+  r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.28;
+  el.append(r.domElement); return r;
+}
+// What polished things reflect. Painted once and shared by every room.
+let sky; export const surroundings = r => sky ??= new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+
 export class Stage {
-  constructor(el, tags) {
-    this.el = el; this.tags = tags;
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio, 2));
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-    r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.28;
-    el.append(r.domElement);
-    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#16283a');
-    const pm = new THREE.PMREMGenerator(r);
-    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.32;
+  constructor(el, renderer, theme) {
+    this.el = el; this.theme = theme; this.awake = false;
+    const r = this.renderer = renderer;
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(theme.back);
+    this.scene.environment = surroundings(r); this.scene.environmentIntensity = 0.32;
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.05, 30); this.camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(this.camera, r.domElement);
-    Object.assign(this.controls, { enablePan: false, enableDamping: true, minPolarAngle: 0.7, maxPolarAngle: 1.62, minAzimuthAngle: -1.15, maxAzimuthAngle: 1.15 });
+    Object.assign(this.controls, { enablePan: false, enableDamping: true, minPolarAngle: 0.7, maxPolarAngle: 1.62, minAzimuthAngle: -1.15, maxAzimuthAngle: 1.15 }); this.controls.disconnect();
     this.free = { l: 0, r: 0, t: 0, b: 0 };
     this.view = { at: [0, 0, 0.1], w: 1.2, h: 0.8, az: 0, el: 20 };
     this.mats(); this.room(); this.lights();
     this.rig = null; this.drags = []; this.tick = 0;
     this.pointer();
     this.arrow = this.makeArrow();
-    this.resize();
-    new ResizeObserver(() => this.resize()).observe(el);
+    new ResizeObserver(() => this.awake && this.resize()).observe(el);
   }
+
+  // One canvas serves the whole building, so only the room the visitor is in may draw on it or listen to the pointer.
+  wake() { this.awake = true; this.controls.connect(this.renderer.domElement); this.resize(); }
+  sleep() { this.awake = false; this.controls.disconnect(); this.renderer.domElement.style.cursor = ''; }
 
   mats() {
     const M = (color, roughness, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -69,10 +78,10 @@ export class Stage {
     this.m = {
       oak: M('#ffffff', 0.55, 0, { map: oak }), walnut: M('#ffffff', 0.45, 0, { map: dark }), bench: M('#ffffff', 0.5, 0, { map: bench }),
       brass: M('#d9a441', 0.24, 1), copper: M('#c96f43', 0.35, 0.95), steel: M('#cfd6dc', 0.2, 1), iron: M('#3b4147', 0.5, 0.75),
-      black: M('#17191b', 0.6), red: M('#b3261e', 0.42), blue: M('#1f4f86', 0.42), green: M('#2c5a45', 0.45), felt: M('#6d2130', 1), rubber: M('#1d1d1f', 0.95),
+      black: M('#17191b', 0.6), red: M('#b3261e', 0.42), blue: M('#1f4f86', 0.42), green: M('#2c5a45', 0.45), felt: M('#6d2130', 1), cloth: M(this.theme.cloth, this.theme.cloth === '#6d2130' ? 1 : 0.9), rubber: M('#1d1d1f', 0.95),
       cork: M('#d2a672', 0.95), paper: M('#efe3c4', 0.9), string: M('#e8dcc0', 0.9), putty: M('#8f9a72', 0.95), sand: M('#d8bd86', 1),
       water: M('#6fa9bf', 0.12, 0, { transparent: true, opacity: 0.6 }), white: M('#f4f1e8', 0.6), alu: M('#b9c1c6', 0.38, 0.9), gold: M('#ffc94d', 0.2, 1), lead: M('#5d636b', 0.6, 0.5), glassy: M('#bfe3ee', 0.05, 0, { transparent: true, opacity: 0.4 }),
-      ghost: new THREE.MeshBasicMaterial({ visible: false }), wall: M('#24506b', 0.95), panel: M('#3b281a', 0.6), plaster: M('#d9d2c0', 1),
+      ghost: new THREE.MeshBasicMaterial({ visible: false }), wall: M(this.theme.wall, 0.95), panel: M('#3b281a', 0.6), plaster: M('#d9d2c0', 1),
       glass: new THREE.MeshPhysicalMaterial({ color: '#cfe6e0', roughness: 0.06, transmission: 0, transparent: true, opacity: 0.32 }),
     };
     this.m.sand.map = canvas(512, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(90,60,20,${rnd() * 0.35})`; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); } });
@@ -114,12 +123,9 @@ export class Stage {
     const hues = ['#5b1f1f', '#23403a', '#6b4a21', '#1f3550', '#3d2a4a', '#7a5a35', '#2d2d2d', '#803a22'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
     const X = 1.95; box(1.24, 0.28, 0.04, m.walnut, X, W - 0.15, 0.4); box(1.24, 0.28, 0.04, m.walnut, X, W - 0.15, 0.86); box(1.24, 0.28, 0.04, m.walnut, X, W - 0.15, 1.32); box(1.24, 0.28, 0.05, m.walnut, X, W - 0.15, 1.8);
     for (const s of [-1, 1]) box(0.04, 0.28, 1.46, m.walnut, X + s * 0.61, W - 0.15, 1.1);
-    for (const z of [0.42, 0.88]) { let x = X - 0.56; while (x < X + (z < 0.5 ? 0.52 : 0.1)) { const w = 0.03 + rnd() * 0.035, h = 0.24 + rnd() * 0.13; const o = box(w - 0.002, 0.18, h, hues[Math.floor(rnd() * 8)], x + w / 2, W - 0.16, z + h / 2); if (rnd() > 0.5) box(w - 0.001, 0.182, 0.008, m.brass, x + w / 2, W - 0.161, z + h * 0.78); if (rnd() > 0.93) o.rotation.y = 0.1; x += w; } }
+    const books = (z, to) => { let x = X - 0.56; while (x < X + to) { const w = 0.03 + rnd() * 0.035, h = 0.24 + rnd() * 0.13; const o = box(w - 0.002, 0.18, h, hues[Math.floor(rnd() * 8)], x + w / 2, W - 0.16, z + h / 2); if (rnd() > 0.5) box(w - 0.001, 0.182, 0.008, m.brass, x + w / 2, W - 0.161, z + h * 0.78); if (rnd() > 0.93) o.rotation.y = 0.1; x += w; } };
     const flask = (x, z, r, c) => { const g = new THREE.LatheGeometry([[0, 0], [r, 0], [r, 0.02], [r * 0.95, r * 1.3], [r * 0.3, r * 2.2], [r * 0.3, r * 3], [r * 0.4, r * 3.05]].map(p => new THREE.Vector2(...p)), 24).rotateX(Math.PI / 2); add(g, m.glass, x, W - 0.15, z); const liq = new THREE.LatheGeometry([[0, 0.004], [r * 0.93, 0.006], [r * 0.9, r * 0.9], [0, r * 0.9]].map(p => new THREE.Vector2(...p)), 24).rotateX(Math.PI / 2); add(liq, new THREE.MeshStandardMaterial({ color: c, roughness: 0.15 }), x, W - 0.15, z); };
-    flask(X + 0.24, 0.88, 0.07, '#2f7f8d'); flask(X + 0.43, 0.88, 0.09, '#b5652a'); flask(X - 0.45, 1.34, 0.085, '#7b2433'); flask(X - 0.24, 1.34, 0.06, '#c79a2b');
-    // globe
-    const globe = add(new THREE.SphereGeometry(0.13, 32, 20).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.6, map: canvas(512, 256, (g, w, h) => { g.fillStyle = '#7fa3a0'; g.fillRect(0, 0, w, h); g.fillStyle = '#d3b071'; for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(rnd() * w, h * (0.2 + rnd() * 0.6), 12 + rnd() * 40, 8 + rnd() * 26, rnd() * 3, 0, 7); g.fill(); } g.strokeStyle = 'rgba(60,40,20,.35)'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(i * w / 12, 0); g.lineTo(i * w / 12, h); g.stroke(); } for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(0, i * h / 6); g.lineTo(w, i * h / 6); g.stroke(); } }) }), X + 0.05, W - 0.16, 1.55);
-    globe.rotation.set(0.2, 0.35, 0.8); const ring = add(new THREE.TorusGeometry(0.15, 0.006, 8, 40, Math.PI * 1.1).rotateX(Math.PI / 2), m.brass, X + 0.05, W - 0.16, 1.55); ring.rotation.y = 1.4; add(new THREE.CylinderGeometry(0.01, 0.07, 0.07, 20).rotateX(Math.PI / 2), m.brass, X + 0.05, W - 0.16, 1.375);
+    this.theme.shelf({ add, box, books, flask, m, X, W });
     // pendant lamp
     add(new THREE.CylinderGeometry(0.005, 0.005, 1.6, 8).rotateX(Math.PI / 2), m.black, 0.85, 0.9, 2.55); add(new THREE.LatheGeometry([[0.02, 0.16], [0.05, 0.13], [0.17, 0], [0.165, 0], [0.045, 0.12]].map(p => new THREE.Vector2(...p)), 32).rotateX(Math.PI / 2), Object.assign(m.brass.clone(), { side: THREE.DoubleSide }), 0.85, 0.9, 1.66);
     add(new THREE.SphereGeometry(0.045, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffe2a8', toneMapped: false }), 0.85, 0.9, 1.69);
@@ -128,7 +134,7 @@ export class Stage {
   lights() {
     this.scene.add(new THREE.HemisphereLight('#cfe3ef', '#6b4a30', 1.05));
     const sun = this.sun = new THREE.DirectionalLight('#ffe3b4', 2.7); sun.position.set(-2.6, -1.9, 3.6); sun.target.position.set(0, 0.1, 0); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -1.9, right: 1.9, top: 1.9, bottom: -1.7, near: 1, far: 9 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 4;
+    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { ...this.theme.shadow, near: 1, far: 9 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 4;
     this.scene.add(sun, sun.target);
     const lamp = new THREE.PointLight('#ffc874', 3.2, 5, 2); lamp.position.set(0.85, 0.85, 1.6); this.scene.add(lamp);
     const wash = new THREE.PointLight('#ffdca0', 2.6, 4, 2); wash.position.set(-1.8, 1.3, 1.4); this.scene.add(wash);
@@ -199,9 +205,11 @@ export class Stage {
       hoop(r, w, mt, parent) { const o = put(new THREE.LatheGeometry([[r, -w / 2], [r, w / 2], [r * 0.9, w / 2], [r * 0.9, -w / 2], [r, -w / 2]].map(p => new THREE.Vector2(...p)), 56), mt, [0, 0, 0], parent); put(new THREE.BoxGeometry(r * 0.12, w * 1.01, r * 0.12), 'red', [r * 0.93, 0, 0], parent); return o; },
       // strobe photographs: a fading ball left behind at equal intervals
       ghosts(r, n, op = 0.38) { const o = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshStandardMaterial({ color: '#fff3d4', emissive: '#e9a64a', emissiveIntensity: 0.5, transparent: true, opacity: op, depthWrite: false }), n); o.count = 0; o.frustumCulled = false; o.userData.own = true; rig.add(o); const mm = new THREE.Matrix4(); return { clear() { o.count = 0; }, add(x, y, z) { if (o.count < n) { o.setMatrixAt(o.count++, mm.makeTranslation(x, y, z)); o.instanceMatrix.needsUpdate = true; } } }; },
+      // Something on the bench that can be clicked
+      tap(obj, fn, reach = 0.04, at = [0, 0, 0]) { const hit = new THREE.Mesh(new THREE.SphereGeometry(reach, 10, 8), m.ghost); hit.position.set(...at); obj.add(hit); stage.drags.push({ hit, obj, tap: fn }); },
       drag(obj, move, reach = 0.05, end) { const hit = new THREE.Mesh(new THREE.SphereGeometry(reach, 10, 8), m.ghost); obj.add(hit); stage.drags.push({ hit, obj, move, end }); },
     };
-    return kit;
+    return this.theme.kit?.(Object.assign(kit, { put, own, mark, canvas, rig }), m) ?? kit;
   }
 
   makeArrow() {
@@ -213,9 +221,9 @@ export class Stage {
     const dom = this.renderer.domElement, ray = new THREE.Raycaster(), p = new THREE.Vector2(), plane = new THREE.Plane(), hitAt = V(0, 0, 0); let held = null, off = V(0, 0, 0);
     const aim = e => { const b = dom.getBoundingClientRect(); p.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(p, this.camera); };
     const pick = () => { let best = null, d = 1e9; for (const q of this.drags) { let o = q.obj, seen = true; while (o) { if (!o.visible) seen = false; o = o.parent; } if (!seen) continue; const h = ray.intersectObject(q.hit)[0]; if (h && h.distance < d) { d = h.distance; best = q; } } return best; };
-    dom.addEventListener('pointerdown', e => { aim(e); const q = pick(); this.onTouch?.(); if (!q) return; held = q; this.controls.enabled = false; dom.setPointerCapture(e.pointerId);
+    dom.addEventListener('pointerdown', e => { if (!this.awake) return; aim(e); const q = pick(); if (!q) return; if (q.tap) { q.tap(); e.stopImmediatePropagation(); return; } held = q; this.controls.enabled = false; dom.setPointerCapture(e.pointerId);
       const c = q.hit.getWorldPosition(V(0, 0, 0)); plane.setFromNormalAndCoplanarPoint(V(0, -1, 0), c); ray.ray.intersectPlane(plane, hitAt); off.copy(c).sub(hitAt); dom.style.cursor = 'grabbing'; e.stopImmediatePropagation(); }, true);
-    dom.addEventListener('pointermove', e => { aim(e); if (held) { if (ray.ray.intersectPlane(plane, hitAt)) { hitAt.add(off); held.move([hitAt.x, hitAt.y, hitAt.z]); } } else if (e.pointerType === 'mouse') dom.style.cursor = pick() ? 'grab' : ''; });
+    dom.addEventListener('pointermove', e => { if (!this.awake) return; aim(e); if (held) { if (ray.ray.intersectPlane(plane, hitAt)) { hitAt.add(off); held.move([hitAt.x, hitAt.y, hitAt.z]); } } else if (e.pointerType === 'mouse') { const q = pick(); dom.style.cursor = q ? q.tap ? 'pointer' : 'grab' : ''; } });
     const drop = () => { if (held) { held.end?.(); held = null; this.controls.enabled = true; dom.style.cursor = ''; } };
     dom.addEventListener('pointerup', drop); dom.addEventListener('pointercancel', drop);
   }
@@ -253,20 +261,16 @@ export class Stage {
 
   // The bench as it stands when nobody is experimenting
   home() {
-    const k = this.clear(); this.chalk('Physics Lab', ['Read the page.', 'Do the experiment.', 'Trust the measurement.']);
+    const k = this.clear(); this.chalk(this.theme.title, ['Read the page.', 'Do the experiment.', 'Trust the measurement.']);
     const book = k.group([0, -0.1, 0.0]); book.rotation.z = -0.12;
-    k.rbox(0.34, 0.46, 0.008, 'felt', [0, 0, 0.006], book); k.box(0.325, 0.44, 0.05, 'paper', [-0.002, 0, 0.034], book); k.rbox(0.34, 0.46, 0.008, 'felt', [0, 0, 0.062], book); const sp = k.cyl(0.031, 0.46, 'felt', [-0.165, 0, 0.034], 'y', book);
+    k.rbox(0.34, 0.46, 0.008, 'cloth', [0, 0, 0.006], book); k.box(0.325, 0.44, 0.05, 'paper', [-0.002, 0, 0.034], book); k.rbox(0.34, 0.46, 0.008, 'cloth', [0, 0, 0.062], book); k.cyl(0.031, 0.46, 'cloth', [-0.165, 0, 0.034], 'y', book);
     for (const y of [-0.15, 0.15]) k.cyl(0.0325, 0.012, 'brass', [-0.165, y, 0.034], 'y', book);
-    const t = canvas(512, 700, (g, W, H) => { g.fillStyle = '#6d2130'; g.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '20,0,0' : '180,90,80'},${rnd() * 0.09})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, 2 + rnd() * 16, 0, 7); g.fill(); } g.strokeStyle = g.fillStyle = '#d8ab55'; g.lineWidth = 7; g.strokeRect(34, 34, W - 68, H - 68); g.lineWidth = 2; g.strokeRect(50, 50, W - 100, H - 100); g.textAlign = 'center'; g.font = '400 92px "IM Fell English","Old Standard TT",Georgia,serif'; g.fillText('Physics', W / 2, 210); g.fillText('Lab', W / 2, 306); g.lineWidth = 3; for (const [a, b, r] of [[110, 38, 0], [110, 38, 1.047], [110, 38, 2.094]]) { g.beginPath(); g.ellipse(W / 2, 460, a, b, r, 0, 7); g.stroke(); } g.beginPath(); g.arc(W / 2, 460, 13, 0, 7); g.fill(); g.font = 'italic 34px "Old Standard TT",Georgia,serif'; g.fillText('a course of experiments', W / 2, 622); });
+    const { base, dark, light, art } = this.theme.cover, t = canvas(512, 700, (g, W, H) => { g.fillStyle = base; g.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? dark : light},${rnd() * 0.09})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, 2 + rnd() * 16, 0, 7); g.fill(); } g.strokeStyle = g.fillStyle = '#d8ab55'; g.lineWidth = 7; g.strokeRect(34, 34, W - 68, H - 68); g.lineWidth = 2; g.strokeRect(50, 50, W - 100, H - 100); g.textAlign = 'center'; art(g, W); });
     const cov = new THREE.Mesh(new THREE.PlaneGeometry(0.325, 0.445), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); cov.position.z = 0.0668; cov.receiveShadow = true; cov.userData.own = true; book.add(cov);
-    // Newton's cradle, gently swinging
-    const cr = k.group([0.62, 0.12, 0]); k.rbox(0.32, 0.18, 0.025, 'walnut', [0, 0, 0.0125], cr); for (const y of [-0.07, 0.07]) { k.cyl(0.004, 0.3, 'brass', [0, y, 0.265], 'x', cr); for (const x of [-0.15, 0.15]) k.cyl(0.004, 0.24, 'brass', [x, y, 0.145], 'z', cr); }
-    const balls = [-2, -1, 0, 1, 2].map(i => { const g = k.group([i * 0.0402, 0, 0.265], cr); k.sph(0.02, 'steel', [0, 0, -0.18], g); const a = k.rope(0.0008, 'string'), b = k.rope(0.0008, 'string'); g.add(a.mesh, b.mesh); a.set([0, -0.07, 0], [0, 0, -0.162]); b.set([0, 0.07, 0], [0, 0, -0.162]); return g; });
-    // stacked books, inkwell, prism, weights
-    const st = k.group([-0.52, 0.2, 0]); [['blue', 0.3, 0.05, 0.1], ['green', 0.27, 0.042, -0.12], ['walnut', 0.24, 0.036, 0.22]].reduce((z, [c, w, h, r]) => { const g = k.group([0, 0, z], st); g.rotation.z = r; k.rbox(w, w * 0.72, h, c, [0, 0, h / 2], g); k.box(w * 0.97, w * 0.7, h * 0.78, 'paper', [0.008, -0.004, h / 2], g); return z + h; }, 0);
-    k.apple([-0.5, 0.19, 0.165], 0.038, k.rig); k.cyl(0.035, 0.05, 'glass', [-0.25, 0.3, 0.026]); k.cyl(0.031, 0.03, 'black', [-0.25, 0.3, 0.018]); k.cyl(0.016, 0.02, 'brass', [-0.25, 0.3, 0.06]);
-    [0.03, 0.024, 0.019].forEach((r, i) => { k.cyl(r, r * 1.5, 'brass', [0.32 + i * 0.075, 0.25 - i * 0.02, r * 0.75]); k.sph(r * 0.35, 'brass', [0.32 + i * 0.075, 0.25 - i * 0.02, r * 1.75]); });
-    const wide = this.w > 900; this.look({ at: [0.06, 0.1, 0.53], w: 1.5, h: 1.26, az: -9, el: 11 }, { l: wide ? this.w * 0.36 : 0, r: 0, t: 0, b: wide ? 0 : this.h * 0.36 });
-    return { update: t => { if (calm) return; const a = Math.sin(t * 5.6) * 0.5; balls[0].rotation.y = Math.max(0, a); balls[4].rotation.y = Math.min(0, a); }, book };
+    const update = this.theme.props(k);
+    const wide = this.w > 900; this.look({ at: [0.06, 0.1, this.theme.eye], w: 1.5, h: 1.26, az: -9, el: 11 }, { l: wide ? this.w * 0.36 : 0, r: 0, t: 0, b: wide ? 0 : this.h * 0.36 });
+    return { update, book };
   }
+  // Where a visitor stands as the door closes behind them
+  doorway() { this.fly = null; this.controls.maxDistance = 9; this.camera.position.set(1.1, -4.4, 0.72); this.controls.target.set(0.1, 0.4, 0.5); this.off = [0, 0]; this.shift(); this.camera.lookAt(this.controls.target); }
 }

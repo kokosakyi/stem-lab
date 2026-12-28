@@ -1,0 +1,20 @@
+// The whole course: chapter titles, and the experiments in the order they are met.
+export default [
+  ['Laboratory skills', ['safety', 'bunsen', 'volumes', 'glassware', 'density', 'unknown', 'standard', 'dilution']],
+  ['Matter and separation', ['changes', 'ironsulfur', 'filtration', 'crystals', 'separating', 'distil', 'fractional', 'paper', 'column', 'funnel', 'sublime', 'melting', 'heatcurve', 'diffusion']],
+  ['Atoms and the periodic table', ['flame', 'emission', 'isotopes', 'halflife', 'alkali', 'alkaline', 'halogens', 'trends', 'oxides', 'transition']],
+  ['Bonding and structure', ['ionic', 'conductivity', 'shapes', 'bending', 'forces', 'viscosity', 'alloys', 'growing']],
+  ['Chemical reactions', ['burning', 'carbonate', 'displace', 'precipitate', 'combustion', 'coppercycle', 'mass', 'activity', 'solrules', 'thermite']],
+  ['Moles and stoichiometry', ['counting', 'mgo', 'hydrate', 'percent', 'limiting', 'yield', 'jobs', 'gravimetric', 'oilfilm', 'volatile']],
+  ['Gases', ['boyle', 'charles', 'gaylussac', 'molarvolume', 'gasconstant', 'overwater', 'graham', 'oxygen', 'hydrogen', 'carbondioxide', 'ammonia', 'chlorine', 'airoxygen']],
+  ['Solutions', ['dissolving', 'solcurve', 'supersat', 'likelike', 'electrolytes', 'beer', 'freezing', 'boiling', 'osmosis', 'colloids', 'hardwater', 'purify']],
+  ['Energy changes', ['exoendo', 'metalheat', 'neutheat', 'solheat', 'combheat', 'dispheat', 'hess', 'foodenergy', 'iceheat', 'packs', 'entropy']],
+  ['Rates of reaction', ['cross', 'ratetemp', 'surface', 'catalyst', 'gasrate', 'massrate', 'clock', 'ratelaw', 'arrhenius', 'enzymes']],
+  ['Chemical equilibrium', ['reversible', 'cobalt', 'thiocyanate', 'chromate', 'nitrogen', 'kc', 'ksp', 'commonion']],
+  ['Acids, bases and salts', ['acidprops', 'cabbage', 'phscale', 'strongweak', 'titration', 'indicators', 'kaweak', 'buffers', 'antacid', 'eggshell', 'solsalt', 'insolsalt', 'hydrolysis', 'acidrain']],
+  ['Redox and electrochemistry', ['redoxdisp', 'vanadium', 'permanganate', 'iodometry', 'vitaminc', 'cells', 'standardpot', 'nernst', 'fruitcell', 'electrowater', 'brine', 'electrocopper', 'plating', 'faradaylaws', 'rusting', 'ore']],
+  ['Qualitative analysis', ['cations', 'anions', 'gastests', 'unknownsalt', 'powders']],
+  ['Organic chemistry', ['hydrocarbons', 'alkenes', 'cracking', 'groups', 'alcohols', 'esters', 'fermentation', 'soap', 'detergent', 'aspirin', 'aspirinpurity', 'recrystal', 'nylon', 'slime', 'bioplastic', 'biodiesel', 'caffeine', 'steamdist']],
+  ['Biochemistry and food', ['foodtests', 'starch', 'denature', 'dna', 'fooddyes']],
+  ['Environment and materials', ['dissolvedoxygen', 'soil', 'ocean', 'greenhouse', 'nitrates', 'plastics', 'green']],
+];

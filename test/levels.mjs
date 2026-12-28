@@ -1,9 +1,9 @@
 // Plays every short-form experiment through, step by step, exactly as its instructions say, on the same code the page uses.
 // node test/levels.mjs [chapter or id ...]
 import load from '../lib/mujoco.js';
-import { Bench, lineFit } from '../js/bench.js';
-import levels from '../js/levels/index.js';
-import syllabus from '../js/syllabus.js';
+import { Bench, lineFit } from '../js/physics/bench.js';
+import levels from '../js/physics/levels/index.js';
+import syllabus from '../js/physics/syllabus.js';
 import { right } from '../js/marking.js';
 const mj = await load(), only = process.argv.slice(2), val = (f, b) => typeof f === 'function' ? f(b) : f;
 let bad = 0, played = 0;

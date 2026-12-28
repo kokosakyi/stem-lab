@@ -1,9 +1,9 @@
 // Runs one experiment on the bench: instructions, controls, notebook and marking.
 import { Bench, lineFit } from './bench.js';
-import { draw } from './graph.js';
-import { play } from './sound.js';
+import { draw } from '../graph.js';
+import { play } from '../sound.js';
 import { parts } from './parts.js';
-import { right } from './marking.js';
+import { right } from '../marking.js';
 export { right };
 
 const KIND = { predict: 'Place your wager', do: 'Try it', measure: 'Take readings', fit: 'Draw the graph', plot: 'Study the graph', calc: 'Work it out', choose: 'Decide', challenge: 'The challenge' };
