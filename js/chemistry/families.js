@@ -106,3 +106,50 @@ export function curve(d) {
     },
   };
 }
+
+// One beaker on the bench, on a hotplate (d.hot) or on a balance (d.mass). d.look(b, u) says how it stands at time u:
+// { ml, c, a: colour and strength, solid: mL lying at the bottom, sc: its colour, fizz, steam, heat, glow, float: [mL, colour] }
+export function pot(d) {
+  return {
+    T: d.T ?? 3.5, go: d.go || 'Begin', snd: d.snd || 'pour', view: { at: [0.03, 0, 0.1], w: 0.62, h: 0.3, az: -4, el: 14, ...d.view },
+    scene(k, b) {
+      const hp = d.hot && k.hotplate([0, 0, 0], 0.15), bal = d.mass && k.balance([0, -0.02, 0]), v = k.beaker([0, 0, hp ? 0.05 : bal ? 0.067 : 0], d.size ?? 250), so = k.solid(v), z0 = v.g.position.z, fl = k.mesh(new k.THREE.CylinderGeometry(1, 1, 1, 40).rotateX(Math.PI / 2), k.paint('#eee', { transparent: true, opacity: 0.85 }), [0, 0, 0], v.g);
+      const bub = k.bubbles(60, 0.0018), st = k.steam(24), gl = k.glow([0, -0.04, z0 + 0.04], 0.09), rod = k.cyl(0.0024, v.top * 1.9, 'glass', [0, 0, 0]); const bs = (d.bottles || []).map(([t, c, a], i) => k.reagent([i % 2 ? 0.16 + 0.04 * i : -0.17 - 0.035 * i, 0.07, 0], t, c || '#dfe9e4', { alpha: a ?? 0.4 })); const more = d.set?.(k, b, v); let t = 0;
+      return (u, dt, s) => {
+        t += dt; const q = d.look(b, u, s), on = u > 0 && u < 1; v.set(q.ml ?? 120, q.c ?? '#cfe3e6', q.a ?? 0.4); so.set(q.solid || 0, q.sc || '#f2efe6'); hp?.set(q.heat || 0); bal?.set(d.mass(b, u, s));
+        fl.visible = !!q.float?.[0]; if (fl.visible) { const h = v.height((q.ml ?? 120) + q.float[0]) - v.level, r = v.radius(v.level + h / 2) * 0.99; fl.scale.set(r, r, Math.max(0.001, h)); fl.position.z = v.level + h / 2 + 0.002; fl.material.color.set(q.float[1]); }
+        bub.update(dt, 90 * (q.fizz || 0), [0, 0, z0 + 0.006], z0 + v.level, v.radius(0.01) * 0.8); st.update(dt, 12 * (q.steam || 0), [0, 0, z0 + v.level], z0 + v.top + 0.1, 0.02); gl.set(q.glow?.[1] || 0, q.glow?.[0]); const w = q.stir && on ? 0.02 : 0; rod.visible = !!q.stir; rod.position.set(0.012 + w * Math.cos(t * 9), w * Math.sin(t * 9), z0 + v.top); rod.rotation.y = 0.18; more?.(u, dt, s, q);
+      };
+    },
+  };
+}
+
+// Paper or thin-layer chromatography. d.spots(b) → [[x 0..1, Rf, colour, strength]], d.names(b) → labels under the baseline.
+export const sheet = d => ({
+  T: 5, go: d.go || 'Lower it into the solvent', snd: 'pour', done: 'tick', view: { at: [0.02, 0, 0.1], w: 0.5, h: 0.25, az: 0, el: 7, ...d.view }, front: 0.82,
+  scene(k, b) { const j = k.chroma([0, 0, 0]), pan = k.panel([0.2, 0.05, 0], 0.17, 0.22, { px: 420 }); d.set?.(k, b); (d.bottles || [['Solvent', '#dfe9e4']]).forEach(([t, c], i) => k.reagent([-0.14 - 0.08 * i, 0.04, 0], t, c)); const F = 0.82;
+    return u => { const f = F * Math.sqrt(ramp(u, 0.05, 1)), sp = d.spots(b), nm = d.names(b); j.draw(f, sp.map(([x, r, c, a = 0.8]) => [x, r * f, d.hide?.(b, u) ? '#f1ecdf' : c, a]), nm, d.bg || '#f7f3e8');
+      pan.draw(u >= 1 ? JSON.stringify([sp, nm, d.hide?.(b, u)]) : 'w', (g, W, H) => { if (u < 1) return k.text(g, 'the dried paper', W / 2, H / 2, 40); const y0 = H - 90, L = H - 170; g.strokeStyle = '#8a8578'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(70, y0 - L); g.lineTo(W - 20, y0 - L); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(70, y0); g.lineTo(W - 20, y0); g.stroke(); k.text(g, 'front', 118, y0 - L - 12, 28); for (let i = 0; i <= 10; i++) { g.fillStyle = '#555'; g.fillRect(56, y0 - L * i / 10, 14, 2); if (i % 2 === 0) k.text(g, (i / 10).toFixed(1), 30, y0 - L * i / 10 + 9, 26); } nm.forEach((s, i) => k.text(g, s, 80 + (i + 0.5) / nm.length * (W - 110), H - 44, 30)); if (d.hide?.(b, u)) return; for (const [x, r, c, a = 0.8] of sp) { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.ellipse(80 + x * (W - 110), y0 - r * L, 19, 13, 0, 0, 7); g.fill(); g.globalAlpha = 1; } }); }; },
+});
+
+// Distillation. d.temp(b, V) is the vapour temperature when V mL has come over; d.end(b) the volume collected; d.rec(b, V) → [colour, strength].
+export const still = d => ({
+  T: 6, go: d.go || 'Light the burner', snd: 'sizzle', done: 'tick', view: { at: [0.02, 0.02, d.column ? 0.28 : 0.2], w: 0.78, h: d.column ? 0.6 : 0.46, az: -3, el: 9, ...d.view }, show: (b, u, r) => { const V = val(d.max, b) * ramp(u, 0.15, 1); return [u < 0.15 ? (20 + (d.temp(b, 0) - 20) * u / 0.15).toFixed(1) : (r?.T ?? d.temp(b, V)).toFixed(1), `°C, ${V.toFixed(0)} mL over`]; }, sp: [0.33, -0.02, 0],
+  live: d.plot === false ? undefined : b => { const M = val(d.max, b), u = b.s.fin ? 1 : ramp(clamp(b.s.t / 6), 0.15, 1), pts = []; for (let i = 0; i <= Math.round(u * 60); i++) pts.push([i / 60 * M, d.temp(b, i / 60 * M)]); return { pts, x: 'collected / mL', y: 'T / °C', note: 'The thermometer at the top of the flask.' }; },
+  scene(k, b) { const q = k.still(0, { column: d.column }); d.set?.(k, b, q);
+    return (u, dt) => { const M = val(d.max, b), V = M * ramp(u, 0.15, 1), P0 = val(d.pot ?? 100, b), [c, a] = val(d.liquid || ['#cfe3e6', 0.4], b), r = d.rec?.(b, V) || ['#dfeae8', 0.35]; q.fl.set(P0 - V, d.pots?.(b, V) || c, a); q.rec.set(V + 0.01, r[0], r[1]); q.th.set(u < 0.15 ? 0.1 : (d.temp(b, V) - 0) / 120); q.update(dt, u > 0 && u < 1 ? 0.8 : 0, u > 0.15 && u < 1 ? 1 : 0); }; },
+});
+
+// A crucible heated on a triangle. d.look(b, u) → { heap: grams, c: colour, glow, lid }, and d.weigh(b, u) the reading of the balance.
+export const roast = d => ({
+  T: 4.5, go: d.go || 'Heat it strongly', snd: 'sizzle', done: 'tick', view: { at: [0.06, 0, 0.13], w: 0.62, h: 0.32, az: -4, el: 13, ...d.view },
+  scene(k, b) { const c = k.crucible(-0.08), bal = k.balance([0.17, 0, 0]), st = k.steam(20); d.set?.(k, b, c);
+    return (u, dt) => { const away = u === 0 || u >= 0.86, q = d.look(b, u), g = c.g.position; g.set(...(away ? [0.17, 0.02, 0.066] : [-0.08, 0, 0.156])); c.lid.visible = q.lid !== false; c.lid.position.z = 0.035 + (q.lift || 0); c.lid.rotation.y = q.lift ? 0.25 : 0; c.h.set(q.heap ?? 2, q.c); c.glow.set(q.glow || 0, q.gc); c.update(dt, away ? 0 : 0.95); st.update(dt, 14 * (away ? 0 : q.steam || 0), [-0.08, 0, 0.2], 0.32, 0.012); bal.set(away ? d.weigh(b, u).toFixed(2) + ' g' : '0.00 g', away ? '' : 'waiting'); }; },
+});
+
+// Electrolysis with two rods in a beaker. d.run(b, t) after t seconds of current → { left, right: thickness 0..1, lc, rc: colours, bl, br: bubbles, c, a: colour of the solution }.
+export const lysis = d => ({
+  T: 4, go: d.go || 'Switch on', snd: 'click', done: 'tick', view: { at: [0.09, 0, 0.09], w: 0.62, h: 0.28, az: -4, el: 12, ...d.view },
+  form: d.form, scene(k, b) { const e = k.electro([-0.02, 0, 0], { left: val(d.leftRod ?? 'black', b), right: val(d.rightRod ?? 'black', b) }), l1 = k.label('−', [-0.09, -0.03, 0.02], 0.03, 0.024), l2 = k.label('+', [0.05, -0.05, 0.02], 0.03, 0.024); d.set?.(k, b, e);
+    return (u, dt) => { const q = d.run(b, u), on = u > 0 && u < 1; e.bk.set(180, q.c ?? '#d6e6e6', q.a ?? 0.35); e.plate(0, q.left || 0, q.lc); e.plate(1, q.right || 0, q.rc); e.update(dt, on ? 45 * (q.bl || 0) : 0, on ? 45 * (q.br || 0) : 0); e.meter.set(on || u >= 1 ? val(d.amps, b).toFixed(2) + ' A' : '0.00 A', d.clock ? `${Math.round(u * d.clock(b))} min` : ''); }; },
+});
