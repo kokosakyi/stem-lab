@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Physics Lab</title>
+<meta name="description" content="A 3D physics laboratory game. Read a lesson in an old physics book, do the experiment on the bench, then sit the exam questions.">
+<meta property="og:title" content="Physics Lab">
+<meta property="og:description" content="Read the page, do the experiment, sit the exam. A 3D physics laboratory in your browser.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=IM+Fell+English:ital@0;1&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body data-view="loading">
+<div id="stage" aria-label="Three-dimensional laboratory"></div>
+
+<main id="home" hidden>
+  <div class="hero">
+    <h1>Physics Lab</h1>
+    <p class="lede">Read the page, set up the bench, take the readings. Every experiment ends with the exam questions it prepares you for.</p>
+    <div class="row"><button id="open" class="big">Open the book</button><button id="next" class="big ghost"></button></div>
+    <p id="rank"></p>
+  </div>
+</main>
+
+<section id="book" hidden aria-label="The physics book"></section>
+<section id="lab" hidden aria-label="Experiment"></section>
+<section id="sheet" hidden aria-label="Examination"></section>
+
+<button id="sound" class="icon" aria-pressed="false" title="Sound on or off" hidden></button>
+
+<div id="loading"><div>
+  <p class="lt">Physics Lab</p>
+  <p id="loadmsg">Unlocking the laboratory</p>
+  <div class="track"><i id="loadbar"></i></div>
+</div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
