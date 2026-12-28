@@ -2,7 +2,7 @@
 
 A browser game of 174 physics experiments in 17 chapters: read a lesson in an old physics book, do the experiment on a 3D bench, sit the exam questions.
 
-Experiments about moving bodies run on MuJoCo, Google DeepMind's physics engine. MuJoCo does not model light, heat, circuits or atoms, so those experiments solve their own equations and add realistic instrument errors.
+25 experiments with rolling, colliding, swinging and falling bodies run on MuJoCo, Google DeepMind's rigid-body physics engine. MuJoCo does not model light, heat, circuits, waves or atoms, so the others solve the equations of their own subject and add realistic instrument errors.
 
 Run it: `npx serve .` (or any static web server) and open the address shown. It needs a server because browsers do not load modules or WebAssembly from `file://`.
 Check the physics: `npm test` plays every experiment without graphics, step by step, and compares the answers with theory. `node test/levels.mjs 13` plays one chapter, `node test/levels.mjs ohm` one experiment.
